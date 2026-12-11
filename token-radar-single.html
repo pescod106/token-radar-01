@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar: pre-token protocols ranked by implied value</title>
+<meta name="description" content="A radar for protocol token launches: every pre-token protocol ranked by a fitted implied value, with a farm plan for each.">
+<style>
+/* Token Radar: a dark, dense, readable board. No framework, no network. */
+:root {
+  --bg: #0b1220;
+  --bg-soft: #101a2e;
+  --panel: #131f36;
+  --panel-2: #182642;
+  --line: #24344f;
+  --line-soft: #1b2942;
+  --text: #e8eef7;
+  --muted: #93a5c0;
+  --faint: #64748f;
+  --accent: #2dd4bf;
+  --accent-soft: rgba(45, 212, 191, 0.14);
+  --gold: #f5b942;
+  --gold-soft: rgba(245, 185, 66, 0.14);
+  --good: #4ade80;
+  --bad: #f87171;
+  --radius: 10px;
+  --font: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 8px; top: 8px; background: var(--accent); color: #04211d; padding: 6px 10px; border-radius: 6px; z-index: 10; }
+.shell { max-width: 1080px; margin: 0 auto; padding: 20px 18px 48px; }
+a { color: var(--accent); }
+button { font: inherit; cursor: pointer; }
+input, select { font: inherit; }
+
+/* Header */
+.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; padding: 6px 0 14px; border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; letter-spacing: 0.2px; }
+.mark { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); flex: none; }
+.top-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 13px; }
+.top-meta span + span::before { content: "·"; margin-right: 14px; color: var(--faint); }
+
+/* Lede */
+.lede { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; padding: 20px 0 6px; }
+.lede h1 { font-size: 26px; line-height: 1.2; margin: 0 0 8px; }
+.lede p { margin: 0; color: var(--muted); }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fact { background: var(--panel); border: 1px solid var(--line-soft); border-radius: var(--radius); padding: 10px 12px; }
+.fact span { display: block; font-size: 12px; color: var(--muted); }
+.fact b { font-size: 19px; font-weight: 750; }
+.fact b small { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+/* Controls */
+.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 16px 0 12px; }
+.field label, .field .sub { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.field input[type="search"], .field select {
+  background: var(--panel); color: var(--text); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; min-width: 220px;
+}
+.field input[type="search"]:focus, .field select:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+.tabs { display: flex; gap: 6px; }
+.tabs button {
+  background: var(--panel); color: var(--muted); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 14px;
+}
+.tabs button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.count { margin-left: auto; color: var(--muted); font-size: 13px; align-self: center; }
+
+/* Table */
+.panel { background: var(--panel); border: 1px solid var(--line-soft); border-radius: var(--radius); overflow: hidden; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+caption { text-align: left; padding: 12px 14px; color: var(--muted); font-size: 13px; border-bottom: 1px solid var(--line-soft); }
+th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+thead th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); background: var(--panel-2); }
+thead th button { background: none; border: 0; color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; padding: 0; }
+thead th button:hover { color: var(--text); }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--bg-soft); }
+tbody tr[data-selected="true"] { background: var(--accent-soft); }
+td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+th.num { text-align: right; }
+.name b { display: block; font-weight: 650; }
+.name .sub { display: block; font-size: 12px; color: var(--muted); }
+.pos { color: var(--good); }
+.neg { color: var(--bad); }
+.implied { min-width: 150px; }
+.implied .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-bottom: 3px; }
+.implied .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--gold)); border-radius: 3px; }
+.implied .num { font-weight: 700; font-variant-numeric: tabular-nums; }
+.status { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 20px; background: var(--gold-soft); color: var(--gold); white-space: nowrap; }
+.status.live { background: var(--accent-soft); color: var(--accent); }
+.empty { padding: 32px 20px; text-align: center; }
+.empty h2 { margin: 0 0 6px; font-size: 18px; }
+.empty p { margin: 0 0 14px; color: var(--muted); }
+.button { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; }
+.button.primary { background: var(--accent); border-color: var(--accent); color: #04211d; font-weight: 700; }
+
+/* Model section */
+.model { margin-top: 16px; padding: 18px; }
+.model h2 { margin: 0 0 6px; font-size: 18px; }
+.model .sub { color: var(--muted); margin: 0 0 12px; }
+.formula { font-family: var(--mono); font-size: 13px; background: var(--bg); border: 1px solid var(--line-soft); border-radius: 8px; padding: 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+.model-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+.model-grid .fact b { font-size: 16px; }
+.model ul { margin: 12px 0 0; padding-left: 20px; color: var(--muted); }
+.model li { margin: 4px 0; }
+.model li b { color: var(--text); }
+
+/* Detail dialog */
+dialog.detail { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 14px; max-width: 640px; width: calc(100vw - 32px); padding: 0; }
+dialog.detail::backdrop { background: rgba(2, 6, 16, 0.7); }
+.detail-head { display: flex; justify-content: space-between; gap: 12px; padding: 18px 18px 0; }
+.detail-head h2 { margin: 2px 0 4px; font-size: 22px; }
+.detail-head .sub { color: var(--muted); margin: 0; }
+.detail-head .rank-tag { font-size: 12px; font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: 0.06em; }
+.close { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; height: fit-content; }
+.detail-section { padding: 14px 18px 18px; border-top: 1px solid var(--line-soft); margin-top: 14px; }
+.detail-section h3 { margin: 0 0 10px; font-size: 15px; }
+.equation { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+.equation > div { display: flex; justify-content: space-between; gap: 10px; background: var(--bg); border: 1px solid var(--line-soft); border-radius: 8px; padding: 8px 10px; }
+.equation span { color: var(--muted); font-size: 13px; }
+.equation b { font-variant-numeric: tabular-nums; }
+.equation .wide { grid-column: 1 / -1; }
+.equation .wide b { color: var(--gold); }
+.steps { margin: 0; padding-left: 22px; }
+.steps li { margin: 10px 0; }
+.steps li b { font-weight: 600; }
+.steps .cost { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.check { font-size: 13px; margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); }
+.check.warn { background: var(--gold-soft); color: var(--gold); }
+
+/* Footer note */
+.foot { margin-top: 16px; color: var(--faint); font-size: 12.5px; }
+.foot p { margin: 4px 0; }
+
+@media (max-width: 720px) {
+  .lede { grid-template-columns: 1fr; }
+  .model-grid { grid-template-columns: 1fr 1fr; }
+  .equation { grid-template-columns: 1fr; }
+  .field input[type="search"] { min-width: 0; width: 100%; }
+  .count { margin-left: 0; }
+}
+
+</style>
+</head>
+<body>
+<a class="skip" href="#board">Skip to the board</a>
+<main id="board" tabindex="-1" aria-busy="true"></main>
+<script>
+window.RADAR={"as_of":"2026-11-14","source":"DefiLlama https://api.llama.fi/protocols, fetched 2026-11-14T01:18:33.201Z","floor_usd":50000000,"model":{"intercept":3.244,"log_tvl":0.5226,"growth":-1.575,"log_age":-0.1283,"growth_floor":-30,"growth_cap":50,"unknown_age_days":365},"model_version":"radar-2","size_fit":{"train_n":128,"r2":0.208,"cv_r2":0.178,"rmse_log10":0.91,"time_split_r2":-0.01},"odds_auc_cv":0.726,"watchlist_size":40,"board_size":203,"early_size":163,"live_size":24,"rows":[{"rank":1,"slug":"steakhouse-financial","name":"Steakhouse Financial","category":"Risk Curators","chains":["Base","Ethereum","Robinhood Chain","Arbitrum","Solana","Monad","Arc","Katana","Polygon","Unichain","Corn"],"tvl_usd":2753981495,"change_7d":-2.1935,"mcap_usd":null,"listed_at":"2025-05-20","age_days":543,"implied_value_usd":97017704,"fitted_mcap_usd":100437042,"peer_odds":0.4319,"odds_factor":0.966,"growth_pct":-2.1935,"category_effect":0.141},{"rank":2,"slug":"sentora-curator","name":"Sentora Curator","category":"Risk Curators","chains":["Ethereum","Ink","Solana","Tempo"],"tvl_usd":2757585593,"change_7d":2.3672,"mcap_usd":null,"listed_at":"2025-10-03","age_days":407,"implied_value_usd":81596027,"fitted_mcap_usd":88387196,"peer_odds":0.3463,"odds_factor":0.9232,"growth_pct":2.3672,"category_effect":0.141},{"rank":3,"slug":"nonce-capital","name":"Nonce Capital","category":"Risk Curators","chains":["Ethereum","Optimism"],"tvl_usd":513783671,"change_7d":-9.7377,"mcap_usd":null,"listed_at":"2026-09-30","age_days":45,"implied_value_usd":60993139,"fitted_mcap_usd":75386005,"peer_odds":0.1182,"odds_factor":0.8091,"growth_pct":-9.7377,"category_effect":0.141},{"rank":4,"slug":"bitfi-basis","name":"BitFi Basis","category":"Basis Trading","chains":["Binance","Ethereum","Base","Pharos","Hemi","Bitlayer","CORE"],"tvl_usd":214934379,"change_7d":-10.2604,"mcap_usd":null,"listed_at":"2025-02-14","age_days":638,"implied_value_usd":59845638,"fitted_mcap_usd":54364900,"peer_odds":0.7016,"odds_factor":1.1008,"growth_pct":-10.2604,"category_effect":0.3352},{"rank":5,"slug":"gauntlet","name":"Gauntlet","category":"Risk Curators","chains":["Base","Binance","Ethereum","Arbitrum","Stable","Morph","Solana","Hyperliquid L1","Polygon","Optimism","Unichain","Katana","Arc","Tempo"],"tvl_usd":1577685462,"change_7d":5.645,"mcap_usd":null,"listed_at":"2025-05-20","age_days":543,"implied_value_usd":54793339,"fitted_mcap_usd":56493617,"peer_odds":0.4398,"odds_factor":0.9699,"growth_pct":5.645,"category_effect":0.141},{"rank":6,"slug":"polymarket-international","name":"Polymarket International","category":"Prediction Market","chains":["Polygon"],"tvl_usd":320193439,"change_7d":-1.0817,"mcap_usd":null,"listed_at":"2021-10-26","age_days":1845,"implied_value_usd":54753468,"fitted_mcap_usd":50015865,"peer_odds":0.6894,"odds_factor":1.0947,"growth_pct":-1.0817,"category_effect":0.4122},{"rank":7,"slug":"veda","name":"Veda","category":"Onchain Capital Allocator","chains":["Ink","Ethereum","Optimism","Monad","Plasma","Hyperliquid L1","Arbitrum","Base","Berachain","Sonic","Binance","BOB","Scroll"],"tvl_usd":1563415482,"change_7d":-8.2898,"mcap_usd":null,"listed_at":"2025-02-20","age_days":632,"implied_value_usd":44388106,"fitted_mcap_usd":43138748,"peer_odds":0.5579,"odds_factor":1.029,"growth_pct":-8.2898,"category_effect":-0.1851},{"rank":8,"slug":"defi-saver-asset-management","name":"Defi Saver Asset Management","category":"CDP Manager","chains":["Ethereum","Arbitrum","Optimism","Base"],"tvl_usd":276366296,"change_7d":-19.5797,"mcap_usd":null,"listed_at":null,"age_days":null,"implied_value_usd":44082673,"fitted_mcap_usd":43152479,"peer_odds":0.5431,"odds_factor":1.0216,"growth_pct":-19.5797,"category_effect":0},{"rank":9,"slug":"b14g","name":"b14g","category":"Restaking","chains":["Bitcoin","CORE","Babylon Genesis"],"tvl_usd":173941404,"change_7d":-28.5327,"mcap_usd":null,"listed_at":"2024-12-20","age_days":694,"implied_value_usd":43307701,"fitted_mcap_usd":40095715,"peer_odds":0.6602,"odds_factor":1.0801,"growth_pct":-28.5327,"category_effect":-0.0321},{"rank":10,"slug":"bittensor-dtao","name":"Bittensor dTAO","category":"Dexs","chains":["Bittensor"],"tvl_usd":376026255,"change_7d":-6.5592,"mcap_usd":null,"listed_at":"2026-09-19","age_days":56,"implied_value_usd":42478814,"fitted_mcap_usd":42105388,"peer_odds":0.5177,"odds_factor":1.0089,"growth_pct":-6.5592,"category_effect":0.0209},{"rank":11,"slug":"hive-protocol","name":"Hive Protocol","category":"Chain","chains":["BSquared"],"tvl_usd":198776765,"change_7d":-10.181,"mcap_usd":null,"listed_at":"2024-05-03","age_days":925,"implied_value_usd":34023822,"fitted_mcap_usd":32821652,"peer_odds":0.5733,"odds_factor":1.0366,"growth_pct":-10.181,"category_effect":0.1557},{"rank":12,"slug":"rockawayx","name":"RockawayX","category":"Risk Curators","chains":["Ethereum","Solana","Pharos","Monad","Sei","Base","Binance","Citrea","Etherlink","Plume Mainnet"],"tvl_usd":292506628,"change_7d":-2.5459,"mcap_usd":null,"listed_at":"2026-03-26","age_days":233,"implied_value_usd":31132459,"fitted_mcap_usd":35118023,"peer_odds":0.273,"odds_factor":0.8865,"growth_pct":-2.5459,"category_effect":0.141},{"rank":13,"slug":"usdd","name":"USDD","category":"CDP","chains":["Tron","Ethereum","Binance"],"tvl_usd":1055793606,"change_7d":-2.8062,"mcap_usd":null,"listed_at":"2025-03-13","age_days":611,"implied_value_usd":30895971,"fitted_mcap_usd":29072330,"peer_odds":0.6255,"odds_factor":1.0627,"growth_pct":-2.8062,"category_effect":-0.1829},{"rank":14,"slug":"k3-capital","name":"K3 Capital","category":"Risk Curators","chains":["Monad","Ethereum","Optimism","Hyperliquid L1","Plasma","Arbitrum","Binance","Unichain","Avalanche"],"tvl_usd":207711162,"change_7d":-8.9024,"mcap_usd":null,"listed_at":"2025-05-20","age_days":543,"implied_value_usd":30747203,"fitted_mcap_usd":33184859,"peer_odds":0.3531,"odds_factor":0.9265,"growth_pct":-8.9024,"category_effect":0.141},{"rank":15,"slug":"symbiotic","name":"Symbiotic","category":"Collateral Markets","chains":["Ethereum"],"tvl_usd":253923299,"change_7d":-12.0318,"mcap_usd":null,"listed_at":"2024-06-11","age_days":886,"implied_value_usd":29374732,"fitted_mcap_usd":28027206,"peer_odds":0.5962,"odds_factor":1.0481,"growth_pct":-12.0318,"category_effect":0},{"rank":16,"slug":"onre","name":"OnRe","category":"RWA","chains":["Solana"],"tvl_usd":308882355,"change_7d":0.1082,"mcap_usd":null,"listed_at":"2025-07-14","age_days":488,"implied_value_usd":28347307,"fitted_mcap_usd":27658167,"peer_odds":0.5498,"odds_factor":1.0249,"growth_pct":0.1082,"category_effect":0.1078},{"rank":17,"slug":"clearstar","name":"Clearstar","category":"Risk Curators","chains":["Flare","Base","Ethereum","Monad","Hyperliquid L1","Starknet","Katana","Arbitrum","Hemi","Unichain","Polygon"],"tvl_usd":161773491,"change_7d":-10.0936,"mcap_usd":null,"listed_at":"2025-05-20","age_days":543,"implied_value_usd":28292445,"fitted_mcap_usd":30406879,"peer_odds":0.3609,"odds_factor":0.9305,"growth_pct":-10.0936,"category_effect":0.141},{"rank":18,"slug":"hyperithm","name":"Hyperithm","category":"Risk Curators","chains":["Monad","Ethereum","Arbitrum","Plasma","Solana","Hyperliquid L1","Katana","Stable","XRPL EVM","Binance"],"tvl_usd":221638535,"change_7d":-4.375,"mcap_usd":null,"listed_at":"2025-05-20","age_days":543,"implied_value_usd":27115323,"fitted_mcap_usd":29131519,"peer_odds":0.3616,"odds_factor":0.9308,"growth_pct":-4.375,"category_effect":0.141},{"rank":19,"slug":"opentrade","name":"OpenTrade","category":"RWA","chains":["Avalanche","Ethereum","Plume Mainnet"],"tvl_usd":241501527,"change_7d":-1.642,"mcap_usd":null,"listed_at":"2024-12-06","age_days":708,"implied_value_usd":26010868,"fitted_mcap_usd":24707996,"peer_odds":0.6055,"odds_factor":1.0527,"growth_pct":-1.642,"category_effect":0.1078},{"rank":20,"slug":"plume-vaults","name":"Plume Vaults","category":"RWA","chains":["Ethereum","Plume Mainnet","Solana","Binance","Avalanche"],"tvl_usd":211537977,"change_7d":-3.081,"mcap_usd":null,"listed_at":"2024-10-26","age_days":749,"implied_value_usd":25603993,"fitted_mcap_usd":24115893,"peer_odds":0.6234,"odds_factor":1.0617,"growth_pct":-3.081,"category_effect":0.1078},{"rank":21,"slug":"flowdesk","name":"Flowdesk","category":"Risk Curators","chains":["Ethereum"],"tvl_usd":28044836,"change_7d":-27.6485,"mcap_usd":null,"listed_at":"2026-09-02","age_days":73,"implied_value_usd":23906363,"fitted_mcap_usd":29709092,"peer_odds":0.1094,"odds_factor":0.8047,"growth_pct":-27.6485,"category_effect":0.141},{"rank":22,"slug":"r25","name":"R25","category":"RWA","chains":["Pharos","Sui"],"tvl_usd":198206607,"change_7d":0.2987,"mcap_usd":null,"listed_at":"2026-04-29","age_days":199,"implied_value_usd":23574024,"fitted_mcap_usd":24431338,"peer_odds":0.4298,"odds_factor":0.9649,"growth_pct":0.2987,"category_effect":0.1078},{"rank":23,"slug":"axis","name":"Axis","category":"Basis Trading","chains":["Ethereum"],"tvl_usd":70145354,"change_7d":2.3316,"mcap_usd":null,"listed_at":"2026-08-20","age_days":86,"implied_value_usd":23303629,"fitted_mcap_usd":24771711,"peer_odds":0.3815,"odds_factor":0.9407,"growth_pct":2.3316,"category_effect":0.3352},{"rank":24,"slug":"anemoy-capital","name":"Anemoy Capital","category":"RWA","chains":["Ethereum","Base","Celo"],"tvl_usd":27927845,"change_7d":-72.7093,"mcap_usd":null,"listed_at":"2024-12-09","age_days":705,"implied_value_usd":22949655,"fitted_mcap_usd":22392239,"peer_odds":0.5498,"odds_factor":1.0249,"growth_pct":-30,"category_effect":0.1078},{"rank":25,"slug":"extended-perps","name":"Extended Perps","category":"Derivatives","chains":["Arc","Ethereum","Starknet"],"tvl_usd":96412875,"change_7d":-4.8674,"mcap_usd":null,"listed_at":"2025-03-11","age_days":613,"implied_value_usd":22406533,"fitted_mcap_usd":21362325,"peer_odds":0.5978,"odds_factor":1.0489,"growth_pct":-4.8674,"category_effect":0.1942},{"rank":26,"slug":"tori-finance","name":"Tori Finance","category":"Basis Trading","chains":["Ethereum"],"tvl_usd":77392441,"change_7d":4.6366,"mcap_usd":null,"listed_at":"2026-06-24","age_days":143,"implied_value_usd":21896158,"fitted_mcap_usd":22484824,"peer_odds":0.4476,"odds_factor":0.9738,"growth_pct":4.6366,"category_effect":0.3352},{"rank":27,"slug":"circle-gateway","name":"Circle Gateway","category":"Cross Chain Bridge","chains":["Ethereum","Arc"],"tvl_usd":65310531,"change_7d":-8.7872,"mcap_usd":null,"listed_at":"2026-06-30","age_days":137,"implied_value_usd":21357699,"fitted_mcap_usd":21850538,"peer_odds":0.4549,"odds_factor":0.9774,"growth_pct":-8.7872,"category_effect":0.1475},{"rank":28,"slug":"theo-network-thusd","name":"Theo Network thUSD","category":"RWA","chains":["Ethereum"],"tvl_usd":138588449,"change_7d":0.0059,"mcap_usd":null,"listed_at":"2026-09-10","age_days":65,"implied_value_usd":21052590,"fitted_mcap_usd":23611639,"peer_odds":0.2832,"odds_factor":0.8916,"growth_pct":0.0059,"category_effect":0.1078},{"rank":29,"slug":"lightning-network","name":"Lightning Network","category":"Payments","chains":["Bitcoin"],"tvl_usd":217862346,"change_7d":-10.1445,"mcap_usd":null,"listed_at":null,"age_days":null,"implied_value_usd":20049688,"fitted_mcap_usd":19693153,"peer_odds":0.5362,"odds_factor":1.0181,"growth_pct":-10.1445,"category_effect":-0.1381},{"rank":30,"slug":"arcus-perps","name":"Arcus Perps","category":"Derivatives","chains":["Robinhood Chain"],"tvl_usd":60151458,"change_7d":-5.8219,"mcap_usd":null,"listed_at":"2026-07-10","age_days":127,"implied_value_usd":19762021,"fitted_mcap_usd":21133622,"peer_odds":0.3702,"odds_factor":0.9351,"growth_pct":-5.8219,"category_effect":0.1942},{"rank":31,"slug":"doppler-finance","name":"Doppler Finance","category":"CeDeFi","chains":["Ripple","Ethereum"],"tvl_usd":93316487,"change_7d":-14.4873,"mcap_usd":null,"listed_at":"2025-02-14","age_days":638,"implied_value_usd":19209624,"fitted_mcap_usd":18937797,"peer_odds":0.5287,"odds_factor":1.0144,"growth_pct":-14.4873,"category_effect":0},{"rank":32,"slug":"noble","name":"Noble","category":"Chain","chains":["Noble"],"tvl_usd":83040073,"change_7d":-5.2314,"mcap_usd":null,"listed_at":null,"age_days":null,"implied_value_usd":18898315,"fitted_mcap_usd":19580316,"peer_odds":0.4303,"odds_factor":0.9652,"growth_pct":-5.2314,"category_effect":0.1557},{"rank":33,"slug":"ember","name":"Ember","category":"RWA","chains":["Ethereum","Sui","Base","Pharos","Monad","Arbitrum"],"tvl_usd":90012351,"change_7d":-5.9593,"mcap_usd":null,"listed_at":"2025-09-17","age_days":423,"implied_value_usd":18766798,"fitted_mcap_usd":18428340,"peer_odds":0.5367,"odds_factor":1.0184,"growth_pct":-5.9593,"category_effect":0.1078},{"rank":34,"slug":"valos","name":"Valos","category":"RWA","chains":["Monad"],"tvl_usd":106328133,"change_7d":0.1453,"mcap_usd":null,"listed_at":"2026-07-24","age_days":113,"implied_value_usd":17526891,"fitted_mcap_usd":19069398,"peer_odds":0.3382,"odds_factor":0.9191,"growth_pct":0.1453,"category_effect":0.1078},{"rank":35,"slug":"re7-labs","name":"Re7 Labs","category":"Risk Curators","chains":["World Chain","Ethereum","Starknet","Avalanche","Optimism","Base","Plume Mainnet","Linea","Binance","Sonic","Unichain","TAC","BOB","Berachain","Arc","Polygon","Plasma"],"tvl_usd":46889655,"change_7d":-13.9104,"mcap_usd":null,"listed_at":"2025-05-20","age_days":543,"implied_value_usd":17119105,"fitted_mcap_usd":18281689,"peer_odds":0.3728,"odds_factor":0.9364,"growth_pct":-13.9104,"category_effect":0.141},{"rank":36,"slug":"origami-finance","name":"Origami Finance","category":"Leveraged Farming","chains":["Ethereum","Plasma","Berachain"],"tvl_usd":28834258,"change_7d":-27.5934,"mcap_usd":null,"listed_at":"2024-05-13","age_days":915,"implied_value_usd":16555616,"fitted_mcap_usd":15213642,"peer_odds":0.6764,"odds_factor":1.0882,"growth_pct":-27.5934,"category_effect":-0.0149},{"rank":37,"slug":"mellow-core","name":"Mellow Core","category":"Onchain Capital Allocator","chains":["Ethereum","Robinhood Chain","RSK","Mezo","Monad"],"tvl_usd":232572763,"change_7d":-8.5335,"mcap_usd":null,"listed_at":"2026-01-28","age_days":290,"implied_value_usd":16442558,"fitted_mcap_usd":17764329,"peer_odds":0.3512,"odds_factor":0.9256,"growth_pct":-8.5335,"category_effect":-0.1851},{"rank":38,"slug":"saturn","name":"Saturn","category":"Stablecoin Wrapper","chains":["Ethereum","Monad","Binance"],"tvl_usd":154313682,"change_7d":-0.7486,"mcap_usd":null,"listed_at":"2026-04-09","age_days":219,"implied_value_usd":16369575,"fitted_mcap_usd":17160020,"peer_odds":0.4079,"odds_factor":0.9539,"growth_pct":-0.7486,"category_effect":0},{"rank":39,"slug":"keyrock","name":"Keyrock","category":"Risk Curators","chains":["Arc","Ethereum"],"tvl_usd":83070632,"change_7d":-0.5971,"mcap_usd":null,"listed_at":"2026-09-02","age_days":73,"implied_value_usd":15954979,"fitted_mcap_usd":19646499,"peer_odds":0.1242,"odds_factor":0.8121,"growth_pct":-0.5971,"category_effect":0.141},{"rank":40,"slug":"aegis-yusd","name":"Aegis YUSD","category":"Basis Trading","chains":["Ethereum","Binance"],"tvl_usd":34465848,"change_7d":0.0465,"mcap_usd":null,"listed_at":"2025-04-10","age_days":583,"implied_value_usd":15371093,"fitted_mcap_usd":14540399,"peer_odds":0.6143,"odds_factor":1.0571,"growth_pct":0.0465,"category_effect":0.3352},{"rank":41,"slug":"azverse-perps","name":"AZverse Perps","category":"Derivatives","chains":["Arbitrum","Binance","Ethereum","Bitcoin","Berachain"],"tvl_usd":51982966,"change_7d":0.1443,"mcap_usd":null,"listed_at":"2026-07-31","age_days":106,"implied_value_usd":15113735,"fitted_mcap_usd":16138617,"peer_odds":0.373,"odds_factor":0.9365,"growth_pct":0.1443,"category_effect":0.1942},{"rank":42,"slug":"tulipa-capital","name":"Tulipa Capital","category":"Risk Curators","chains":["Ethereum","Base","Berachain","Avalanche","BOB","Binance","Monad","TAC"],"tvl_usd":52404471,"change_7d":-9.3511,"mcap_usd":null,"listed_at":"2025-05-20","age_days":543,"implied_value_usd":14897800,"fitted_mcap_usd":16422693,"peer_odds":0.3143,"odds_factor":0.9071,"growth_pct":-9.3511,"category_effect":0.141},{"rank":43,"slug":"firelight","name":"Firelight","category":"Insurance","chains":["Flare"],"tvl_usd":51272081,"change_7d":-14.4069,"mcap_usd":null,"listed_at":"2025-12-09","age_days":340,"implied_value_usd":14830595,"fitted_mcap_usd":14967183,"peer_odds":0.4817,"odds_factor":0.9909,"growth_pct":-14.4069,"category_effect":0},{"rank":44,"slug":"drakewell","name":"Drakewell","category":"Basis Trading","chains":["Arbitrum","Ethereum","Aleo"],"tvl_usd":28230939,"change_7d":3.2554,"mcap_usd":null,"listed_at":"2026-10-02","age_days":43,"implied_value_usd":14578757,"fitted_mcap_usd":16248809,"peer_odds":0.2944,"odds_factor":0.8972,"growth_pct":3.2554,"category_effect":0.3352},{"rank":45,"slug":"mezo-earn","name":"Mezo Earn","category":"Governance Incentives","chains":["Mezo"],"tvl_usd":53638061,"change_7d":-12.2175,"mcap_usd":null,"listed_at":"2026-05-12","age_days":186,"implied_value_usd":14547167,"fitted_mcap_usd":15288715,"peer_odds":0.403,"odds_factor":0.9515,"growth_pct":-12.2175,"category_effect":0},{"rank":46,"slug":"lofty","name":"Lofty","category":"RWA","chains":["Algorand"],"tvl_usd":101135900,"change_7d":0.025,"mcap_usd":null,"listed_at":"2022-08-04","age_days":1563,"implied_value_usd":14438941,"fitted_mcap_usd":13333655,"peer_odds":0.6658,"odds_factor":1.0829,"growth_pct":0.025,"category_effect":0.1078},{"rank":47,"slug":"ultrayield-curator","name":"UltraYield Curator","category":"Risk Curators","chains":["Ethereum","Hyperliquid L1","Etherlink","Base","Monad","Plasma","Plume Mainnet","TAC","Linea","Arbitrum","Optimism"],"tvl_usd":40359035,"change_7d":-10.3636,"mcap_usd":null,"listed_at":"2025-10-24","age_days":386,"implied_value_usd":13898011,"fitted_mcap_usd":15527017,"peer_odds":0.2902,"odds_factor":0.8951,"growth_pct":-10.3636,"category_effect":0.141},{"rank":48,"slug":"zircuit-staking","name":"Zircuit Staking","category":"Farm","chains":["Ethereum","Zircuit"],"tvl_usd":44375067,"change_7d":-17.0525,"mcap_usd":null,"listed_at":"2024-03-04","age_days":985,"implied_value_usd":13877405,"fitted_mcap_usd":13330834,"peer_odds":0.582,"odds_factor":1.041,"growth_pct":-17.0525,"category_effect":0},{"rank":49,"slug":"manta-cedefi","name":"Manta CeDeFi","category":"Basis Trading","chains":["Manta"],"tvl_usd":26526263,"change_7d":-0.6679,"mcap_usd":null,"listed_at":"2024-05-23","age_days":905,"implied_value_usd":13247884,"fitted_mcap_usd":12300790,"peer_odds":0.654,"odds_factor":1.077,"growth_pct":-0.6679,"category_effect":0.3352},{"rank":50,"slug":"upshift","name":"Upshift","category":"Onchain Capital Allocator","chains":["Ethereum","Stellar","Flare","Monad","Hyperliquid L1","Avalanche","Solana","Fluent","Base","Citrea","Sui","Plasma","Binance","Mezo","Ink"],"tvl_usd":499083733,"change_7d":8.3117,"mcap_usd":null,"listed_at":"2024-12-04","age_days":710,"implied_value_usd":13189330,"fitted_mcap_usd":12816259,"peer_odds":0.5582,"odds_factor":1.0291,"growth_pct":8.3117,"category_effect":-0.1851},{"rank":51,"slug":"armitage-by-wintermute","name":"Armitage by Wintermute","category":"Risk Curators","chains":["Ethereum"],"tvl_usd":103480212,"change_7d":5.7711,"mcap_usd":null,"listed_at":"2026-05-20","age_days":178,"implied_value_usd":13138521,"fitted_mcap_usd":15618113,"peer_odds":0.1825,"odds_factor":0.8412,"growth_pct":5.7711,"category_effect":0.141},{"rank":52,"slug":"figure-markets-exchange","name":"Figure Markets Exchange","category":"OTC Marketplace","chains":["Provenance"],"tvl_usd":131265792,"change_7d":2.284,"mcap_usd":null,"listed_at":"2025-07-28","age_days":474,"implied_value_usd":12837673,"fitted_mcap_usd":12798327,"peer_odds":0.5061,"odds_factor":1.0031,"growth_pct":2.284,"category_effect":0},{"rank":53,"slug":"galaxy-curation","name":"Galaxy Curation","category":"Risk Curators","chains":["Arc","Ethereum","Base"],"tvl_usd":129994276,"change_7d":11.2334,"mcap_usd":null,"listed_at":"2026-05-21","age_days":177,"implied_value_usd":12240586,"fitted_mcap_usd":14443813,"peer_odds":0.1949,"odds_factor":0.8475,"growth_pct":11.2334,"category_effect":0.141},{"rank":54,"slug":"loopscale-lending","name":"Loopscale Lending","category":"Lending","chains":["Solana"],"tvl_usd":70960213,"change_7d":-14.1058,"mcap_usd":null,"listed_at":"2025-07-22","age_days":480,"implied_value_usd":12217034,"fitted_mcap_usd":10951851,"peer_odds":0.731,"odds_factor":1.1155,"growth_pct":-14.1058,"category_effect":-0.1855},{"rank":55,"slug":"nado-spot","name":"Nado Spot","category":"Dexs","chains":["Ink"],"tvl_usd":51104757,"change_7d":-4.8346,"mcap_usd":null,"listed_at":"2025-12-04","age_days":345,"implied_value_usd":12112167,"fitted_mcap_usd":11059191,"peer_odds":0.6904,"odds_factor":1.0952,"growth_pct":-4.8346,"category_effect":0.0209},{"rank":56,"slug":"stellar-defi-hub","name":"Stellar DeFi Hub","category":"Farm","chains":["Stellar"],"tvl_usd":83161634,"change_7d":0.6038,"mcap_usd":null,"listed_at":"2026-08-14","age_days":92,"implied_value_usd":11864644,"fitted_mcap_usd":13209475,"peer_odds":0.2964,"odds_factor":0.8982,"growth_pct":0.6038,"category_effect":0},{"rank":57,"slug":"vishwa","name":"Vishwa","category":"Anchor BTC","chains":["Bitcoin","Sui"],"tvl_usd":45307916,"change_7d":-10.645,"mcap_usd":null,"listed_at":"2025-09-22","age_days":418,"implied_value_usd":11832941,"fitted_mcap_usd":11921894,"peer_odds":0.4851,"odds_factor":0.9925,"growth_pct":-10.645,"category_effect":0},{"rank":58,"slug":"avant-avusd","name":"Avant avUSD","category":"Onchain Capital Allocator","chains":["Avalanche"],"tvl_usd":94636180,"change_7d":-13.9521,"mcap_usd":null,"listed_at":"2025-05-22","age_days":541,"implied_value_usd":11707801,"fitted_mcap_usd":12478459,"peer_odds":0.3765,"odds_factor":0.9382,"growth_pct":-13.9521,"category_effect":-0.1851},{"rank":59,"slug":"tydro","name":"Tydro","category":"Lending","chains":["Ink"],"tvl_usd":111314194,"change_7d":-4.8885,"mcap_usd":null,"listed_at":"2025-10-16","age_days":394,"implied_value_usd":11292741,"fitted_mcap_usd":10173673,"peer_odds":0.72,"odds_factor":1.11,"growth_pct":-4.8885,"category_effect":-0.1855},{"rank":60,"slug":"lagoon","name":"Lagoon","category":"Onchain Capital Allocator","chains":["Ethereum","Arbitrum","Base","Binance","Avalanche","Plasma","Hyperliquid L1","TAC","Hemi","Linea","Rayls","Monad","Robinhood Chain","Optimism","Katana","Sonic","Mantle","Arc","Berachain","Flare","Polygon","Unichain","World Chain"],"tvl_usd":151263522,"change_7d":-3.2955,"mcap_usd":null,"listed_at":"2024-12-23","age_days":691,"implied_value_usd":10935907,"fitted_mcap_usd":10498992,"peer_odds":0.5832,"odds_factor":1.0416,"growth_pct":-3.2955,"category_effect":-0.1851},{"rank":61,"slug":"usdcx","name":"USDCx","category":"Stablecoin Wrapper","chains":["Ethereum"],"tvl_usd":56626077,"change_7d":-3.7532,"mcap_usd":null,"listed_at":"2026-06-25","age_days":142,"implied_value_usd":10886211,"fitted_mcap_usd":11975942,"peer_odds":0.318,"odds_factor":0.909,"growth_pct":-3.7532,"category_effect":0},{"rank":62,"slug":"xrpl-dex","name":"XRPL DEX","category":"Dexs","chains":["Ripple"],"tvl_usd":27708356,"change_7d":-12.4626,"mcap_usd":null,"listed_at":"2024-07-25","age_days":842,"implied_value_usd":10717728,"fitted_mcap_usd":9447364,"peer_odds":0.7689,"odds_factor":1.1345,"growth_pct":-12.4626,"category_effect":0.0209},{"rank":63,"slug":"gmx-solana","name":"GMX Solana","category":"Derivatives","chains":["Solana"],"tvl_usd":22620052,"change_7d":-4.5855,"mcap_usd":null,"listed_at":"2026-01-23","age_days":295,"implied_value_usd":10617763,"fitted_mcap_usd":10884620,"peer_odds":0.451,"odds_factor":0.9755,"growth_pct":-4.5855,"category_effect":0.1942},{"rank":64,"slug":"cian-yield-layer","name":"CIAN Yield Layer","category":"Yield Aggregator","chains":["Ethereum","Mantle","Arbitrum","Optimism","Base","Binance","Scroll"],"tvl_usd":280281384,"change_7d":4.6717,"mcap_usd":null,"listed_at":"2024-11-18","age_days":726,"implied_value_usd":10506139,"fitted_mcap_usd":9516968,"peer_odds":0.7079,"odds_factor":1.1039,"growth_pct":4.6717,"category_effect":-0.2395},{"rank":65,"slug":"curvance","name":"Curvance","category":"Lending","chains":["Monad"],"tvl_usd":136345059,"change_7d":0.6775,"mcap_usd":null,"listed_at":"2025-11-27","age_days":352,"implied_value_usd":10374003,"fitted_mcap_usd":9378048,"peer_odds":0.7124,"odds_factor":1.1062,"growth_pct":0.6775,"category_effect":-0.1855},{"rank":66,"slug":"decibel","name":"Decibel","category":"Derivatives","chains":["Aptos"],"tvl_usd":29253135,"change_7d":0.2216,"mcap_usd":null,"listed_at":"2026-02-26","age_days":261,"implied_value_usd":10314825,"fitted_mcap_usd":10623398,"peer_odds":0.4419,"odds_factor":0.971,"growth_pct":0.2216,"category_effect":0.1942},{"rank":67,"slug":"chiliz-governance-staking","name":"Chiliz Governance Staking","category":"Chain","chains":["Chiliz"],"tvl_usd":25528101,"change_7d":-7.028,"mcap_usd":null,"listed_at":"2024-06-25","age_days":872,"implied_value_usd":10153743,"fitted_mcap_usd":10091756,"peer_odds":0.5123,"odds_factor":1.0061,"growth_pct":-7.028,"category_effect":0.1557},{"rank":68,"slug":"phoenix-perp","name":"Phoenix Perp","category":"Derivatives","chains":["Solana"],"tvl_usd":22522562,"change_7d":-2.6199,"mcap_usd":null,"listed_at":"2026-03-28","age_days":231,"implied_value_usd":10014709,"fitted_mcap_usd":10433965,"peer_odds":0.4196,"odds_factor":0.9598,"growth_pct":-2.6199,"category_effect":0.1942},{"rank":69,"slug":"ipor-fusion","name":"IPOR Fusion","category":"Onchain Capital Allocator","chains":["Base","Ethereum","Arbitrum","Katana","Unichain","Avalanche","Plasma","Hyperliquid L1","Monad","Ink","Robinhood Chain","Flare"],"tvl_usd":68250116,"change_7d":-13.5702,"mcap_usd":null,"listed_at":"2024-09-13","age_days":792,"implied_value_usd":9869668,"fitted_mcap_usd":9879986,"peer_odds":0.4979,"odds_factor":0.999,"growth_pct":-13.5702,"category_effect":-0.1851},{"rank":70,"slug":"risex","name":"RISEx","category":"Derivatives","chains":["RISE"],"tvl_usd":21553525,"change_7d":-2.5101,"mcap_usd":null,"listed_at":"2026-05-06","age_days":192,"implied_value_usd":9854947,"fitted_mcap_usd":10399052,"peer_odds":0.3954,"odds_factor":0.9477,"growth_pct":-2.5101,"category_effect":0.1942},{"rank":71,"slug":"apex-omni","name":"Apex Omni","category":"Derivatives","chains":["Arbitrum","Ethereum","Base","Binance","Mantle"],"tvl_usd":26834758,"change_7d":-1.262,"mcap_usd":null,"listed_at":"2024-06-27","age_days":870,"implied_value_usd":9753155,"fitted_mcap_usd":9185643,"peer_odds":0.6236,"odds_factor":1.0618,"growth_pct":-1.262,"category_effect":0.1942},{"rank":72,"slug":"y10k-capital","name":"Y10K Capital","category":"Risk Curators","chains":["Ethereum","Monad","Sei"],"tvl_usd":28339301,"change_7d":-2.411,"mcap_usd":null,"listed_at":"2026-07-15","age_days":122,"implied_value_usd":9219534,"fitted_mcap_usd":11206164,"peer_odds":0.1454,"odds_factor":0.8227,"growth_pct":-2.411,"category_effect":0.141},{"rank":73,"slug":"gami-labs","name":"Gami Labs","category":"Risk Curators","chains":["Stellar","Ethereum","Base","Flare","Avalanche","Robinhood Chain","Hemi"],"tvl_usd":63109489,"change_7d":9.0271,"mcap_usd":null,"listed_at":"2026-05-29","age_days":169,"implied_value_usd":9161221,"fitted_mcap_usd":10789121,"peer_odds":0.1982,"odds_factor":0.8491,"growth_pct":9.0271,"category_effect":0.141},{"rank":74,"slug":"project-0","name":"Project 0","category":"Lending","chains":["Solana"],"tvl_usd":48867055,"change_7d":-9.8516,"mcap_usd":null,"listed_at":"2025-12-24","age_days":325,"implied_value_usd":8853290,"fitted_mcap_usd":8118891,"peer_odds":0.6809,"odds_factor":1.0905,"growth_pct":-9.8516,"category_effect":-0.1855},{"rank":75,"slug":"bouncebit-prime","name":"BounceBit Prime","category":"Basis Trading","chains":["Binance","Ethereum"],"tvl_usd":11443356,"change_7d":0.0165,"mcap_usd":null,"listed_at":"2025-11-10","age_days":369,"implied_value_usd":8795302,"fitted_mcap_usd":8674408,"peer_odds":0.5279,"odds_factor":1.0139,"growth_pct":0.0165,"category_effect":0.3352},{"rank":76,"slug":"syntetika","name":"Syntetika","category":"Risk Curators","chains":["Base"],"tvl_usd":14612979,"change_7d":-9.956,"mcap_usd":null,"listed_at":"2026-08-19","age_days":87,"implied_value_usd":8766556,"fitted_mcap_usd":10879836,"peer_odds":0.1115,"odds_factor":0.8058,"growth_pct":-9.956,"category_effect":0.141},{"rank":77,"slug":"project-x","name":"Project X","category":"Dexs","chains":["Hyperliquid L1"],"tvl_usd":34354598,"change_7d":-2.4436,"mcap_usd":null,"listed_at":"2025-07-16","age_days":486,"implied_value_usd":8749403,"fitted_mcap_usd":7886466,"peer_odds":0.7188,"odds_factor":1.1094,"growth_pct":-2.4436,"category_effect":0.0209},{"rank":78,"slug":"abstract","name":"Abstract","category":"Chain","chains":["Ethereum"],"tvl_usd":9383801,"change_7d":-16.0928,"mcap_usd":null,"listed_at":null,"age_days":null,"implied_value_usd":8711530,"fitted_mcap_usd":9290351,"peer_odds":0.3754,"odds_factor":0.9377,"growth_pct":-16.0928,"category_effect":0.1557},{"rank":79,"slug":"bitlayer-ybtc-family","name":"Bitlayer YBTC Family","category":"Anchor BTC","chains":["Bitcoin","Ethereum"],"tvl_usd":27174703,"change_7d":-10.4927,"mcap_usd":null,"listed_at":"2024-11-21","age_days":723,"implied_value_usd":8642914,"fitted_mcap_usd":8461553,"peer_odds":0.5429,"odds_factor":1.0214,"growth_pct":-10.4927,"category_effect":0},{"rank":80,"slug":"xion-finance","name":"XION Finance","category":"Chain","chains":["XION"],"tvl_usd":22019898,"change_7d":-3.5701,"mcap_usd":null,"listed_at":"2025-07-11","age_days":491,"implied_value_usd":8577080,"fitted_mcap_usd":8869624,"peer_odds":0.434,"odds_factor":0.967,"growth_pct":-3.5701,"category_effect":0.1557},{"rank":81,"slug":"current","name":"Current","category":"Lending","chains":["Sui"],"tvl_usd":49631964,"change_7d":-7.8161,"mcap_usd":null,"listed_at":"2026-03-31","age_days":228,"implied_value_usd":8511924,"fitted_mcap_usd":7955026,"peer_odds":0.64,"odds_factor":1.07,"growth_pct":-7.8161,"category_effect":-0.1855},{"rank":82,"slug":"yuzu-money","name":"Yuzu Money","category":"Yield","chains":["Plasma","Monad","Ethereum"],"tvl_usd":57346091,"change_7d":-9.0455,"mcap_usd":null,"listed_at":"2025-11-14","age_days":365,"implied_value_usd":8296784,"fitted_mcap_usd":7986677,"peer_odds":0.5777,"odds_factor":1.0388,"growth_pct":-9.0455,"category_effect":-0.2098},{"rank":83,"slug":"hylo-protocol","name":"Hylo Protocol","category":"Dual-Token Stablecoin","chains":["Solana"],"tvl_usd":29173196,"change_7d":-15.3091,"mcap_usd":null,"listed_at":"2025-07-29","age_days":473,"implied_value_usd":8121332,"fitted_mcap_usd":8141728,"peer_odds":0.495,"odds_factor":0.9975,"growth_pct":-15.3091,"category_effect":-0.1323},{"rank":84,"slug":"3f","name":"3F","category":"Leveraged Farming","chains":["Ethereum"],"tvl_usd":40368186,"change_7d":-0.0399,"mcap_usd":null,"listed_at":"2026-05-25","age_days":173,"implied_value_usd":8105191,"fitted_mcap_usd":8263843,"peer_odds":0.4616,"odds_factor":0.9808,"growth_pct":-0.0399,"category_effect":-0.0149},{"rank":85,"slug":"nemo-trading","name":"NEMO Trading","category":"Risk Curators","chains":["Ethereum"],"tvl_usd":20088275,"change_7d":-0.7307,"mcap_usd":null,"listed_at":"2026-09-19","age_days":56,"implied_value_usd":7747205,"fitted_mcap_usd":9721821,"peer_odds":0.0938,"odds_factor":0.7969,"growth_pct":-0.7307,"category_effect":0.141},{"rank":86,"slug":"bisonfi","name":"BisonFi","category":"Dexs","chains":["Solana"],"tvl_usd":20001683,"change_7d":-3.095,"mcap_usd":null,"listed_at":"2026-08-26","age_days":80,"implied_value_usd":7610496,"fitted_mcap_usd":7661697,"peer_odds":0.4866,"odds_factor":0.9933,"growth_pct":-3.095,"category_effect":0.0209},{"rank":87,"slug":"9summits","name":"9Summits","category":"Risk Curators","chains":["Ethereum","Avalanche","Base","Unichain"],"tvl_usd":16040161,"change_7d":-7.948,"mcap_usd":null,"listed_at":"2025-05-20","age_days":543,"implied_value_usd":7415279,"fitted_mcap_usd":8407091,"peer_odds":0.2641,"odds_factor":0.882,"growth_pct":-7.948,"category_effect":0.141},{"rank":88,"slug":"infinifi","name":"infiniFi","category":"Yield","chains":["Ethereum","Monad","Base"],"tvl_usd":70716524,"change_7d":-3.2771,"mcap_usd":null,"listed_at":"2025-05-28","age_days":535,"implied_value_usd":7332645,"fitted_mcap_usd":6883703,"peer_odds":0.6304,"odds_factor":1.0652,"growth_pct":-3.2771,"category_effect":-0.2098},{"rank":89,"slug":"sharpbyte-capital","name":"SharpByte Capital","category":"Risk Curators","chains":["Monad","Ethereum","Fluent"],"tvl_usd":10649873,"change_7d":-8.0812,"mcap_usd":null,"listed_at":"2026-09-03","age_days":72,"implied_value_usd":7080789,"fitted_mcap_usd":8824798,"peer_odds":0.1047,"odds_factor":0.8024,"growth_pct":-8.0812,"category_effect":0.141},{"rank":90,"slug":"monarq","name":"Monarq","category":"Risk Curators","chains":["Flare"],"tvl_usd":5132234,"change_7d":-18.5227,"mcap_usd":null,"listed_at":"2026-09-08","age_days":67,"implied_value_usd":7057723,"fitted_mcap_usd":8880303,"peer_odds":0.0895,"odds_factor":0.7948,"growth_pct":-18.5227,"category_effect":0.141},{"rank":91,"slug":"arrakis-modular","name":"Arrakis Modular","category":"Liquidity Manager","chains":["Ethereum","Base","Arbitrum","Plasma","Robinhood Chain","Binance"],"tvl_usd":48488073,"change_7d":-9.91,"mcap_usd":null,"listed_at":"2024-10-23","age_days":752,"implied_value_usd":6948811,"fitted_mcap_usd":6556960,"peer_odds":0.6195,"odds_factor":1.0598,"growth_pct":-9.91,"category_effect":-0.2308},{"rank":92,"slug":"chain-fusion","name":"Chain Fusion","category":"Decentralized BTC","chains":["Bitcoin","Ethereum"],"tvl_usd":20121715,"change_7d":-9.4223,"mcap_usd":null,"listed_at":"2023-12-21","age_days":1059,"implied_value_usd":6853084,"fitted_mcap_usd":6624450,"peer_odds":0.569,"odds_factor":1.0345,"growth_pct":-9.4223,"category_effect":0},{"rank":93,"slug":"plasma-one","name":"Plasma One","category":"Crypto Card Issuer","chains":["Plasma"],"tvl_usd":31926318,"change_7d":0.202,"mcap_usd":null,"listed_at":null,"age_days":null,"implied_value_usd":6726293,"fitted_mcap_usd":6816981,"peer_odds":0.4734,"odds_factor":0.9867,"growth_pct":0.202,"category_effect":0},{"rank":94,"slug":"tau-labs","name":"TAU Labs","category":"Risk Curators","chains":["Ethereum","Base","Flow","Plasma"],"tvl_usd":10548591,"change_7d":-10.0236,"mcap_usd":null,"listed_at":"2025-12-17","age_days":332,"implied_value_usd":6630254,"fitted_mcap_usd":7754674,"peer_odds":0.21,"odds_factor":0.855,"growth_pct":-10.0236,"category_effect":0.141},{"rank":95,"slug":"waterline","name":"Waterline","category":"Risk Curators","chains":["Ethereum"],"tvl_usd":22598710,"change_7d":5.0287,"mcap_usd":null,"listed_at":"2026-09-03","age_days":72,"implied_value_usd":6528727,"fitted_mcap_usd":8127889,"peer_odds":0.1065,"odds_factor":0.8033,"growth_pct":5.0287,"category_effect":0.141},{"rank":96,"slug":"solv-strategies","name":"Solv Strategies","category":"Onchain Capital Allocator","chains":["Binance","Avalanche","Ethereum","Berachain","BOB"],"tvl_usd":56603770,"change_7d":-5.0448,"mcap_usd":null,"listed_at":"2025-05-06","age_days":557,"implied_value_usd":6522107,"fitted_mcap_usd":6880174,"peer_odds":0.3959,"odds_factor":0.948,"growth_pct":-5.0448,"category_effect":-0.1851},{"rank":97,"slug":"predict-fun","name":"Predict Fun","category":"Prediction Market","chains":["Binance","Blast"],"tvl_usd":10662527,"change_7d":9.4025,"mcap_usd":null,"listed_at":"2024-09-10","age_days":795,"implied_value_usd":6462910,"fitted_mcap_usd":6436995,"peer_odds":0.5081,"odds_factor":1.004,"growth_pct":9.4025,"category_effect":0.4122},{"rank":98,"slug":"figure-markets-prime","name":"Figure Markets Prime","category":"Lending","chains":["Provenance"],"tvl_usd":190506995,"change_7d":18.0338,"mcap_usd":null,"listed_at":"2025-07-28","age_days":474,"implied_value_usd":6444987,"fitted_mcap_usd":5729666,"peer_odds":0.7497,"odds_factor":1.1248,"growth_pct":18.0338,"category_effect":-0.1855},{"rank":99,"slug":"marginfi-lending","name":"marginfi Lending","category":"Lending","chains":["Solana"],"tvl_usd":27713022,"change_7d":-11.9875,"mcap_usd":null,"listed_at":"2023-02-22","age_days":1361,"implied_value_usd":6268240,"fitted_mcap_usd":5429187,"peer_odds":0.8091,"odds_factor":1.1545,"growth_pct":-11.9875,"category_effect":-0.1855},{"rank":100,"slug":"antarctic","name":"Antarctic","category":"Derivatives","chains":["Arbitrum"],"tvl_usd":8365056,"change_7d":-4.5952,"mcap_usd":null,"listed_at":"2025-11-20","age_days":359,"implied_value_usd":6157132,"fitted_mcap_usd":6313686,"peer_odds":0.4504,"odds_factor":0.9752,"growth_pct":-4.5952,"category_effect":0.1942},{"rank":101,"slug":"liminal-basis","name":"Liminal Basis","category":"Basis Trading","chains":["Hyperliquid L1"],"tvl_usd":25662087,"change_7d":21.2736,"mcap_usd":null,"listed_at":"2025-07-26","age_days":476,"implied_value_usd":6143029,"fitted_mcap_usd":5923561,"peer_odds":0.5741,"odds_factor":1.037,"growth_pct":21.2736,"category_effect":0.3352},{"rank":102,"slug":"mev-capital","name":"MEV Capital","category":"Risk Curators","chains":["Ethereum","Hyperliquid L1","Base","Sui","Avalanche","Arbitrum","Unichain","Sonic","Polygon","Plume","Berachain","Binance"],"tvl_usd":8320641,"change_7d":-11.6085,"mcap_usd":null,"listed_at":"2025-05-20","age_days":543,"implied_value_usd":6127937,"fitted_mcap_usd":6812876,"peer_odds":0.2989,"odds_factor":0.8995,"growth_pct":-11.6085,"category_effect":0.141},{"rank":103,"slug":"zoo-finance","name":"Zoo Finance","category":"Yield","chains":["Binance","Story","Sei","Arbitrum","Base","Berachain"],"tvl_usd":24557589,"change_7d":-13.1939,"mcap_usd":null,"listed_at":"2025-02-10","age_days":642,"implied_value_usd":5953193,"fitted_mcap_usd":5543978,"peer_odds":0.6476,"odds_factor":1.0738,"growth_pct":-13.1939,"category_effect":-0.2098},{"rank":104,"slug":"vfat.io","name":"vfat.io","category":"Yield Aggregator","chains":["Base","Ethereum","Hyperliquid L1","Robinhood Chain","Arbitrum","Monad","Binance","Optimism","Avalanche","Polygon","Arc","Unichain","Ink","Sonic","Hemi","Cronos","Elysium Kinetiq","Celo","Linea","Plasma","Katana","Berachain","World Chain","Mantle","Peaq","MegaETH","Pulse","Soneium","Fraxtal","Scroll","Mode","BOT Chain","Tempo","Telos","Etherlink","MetalL2","ZetaChain","Fantom","Lisk"],"tvl_usd":28071625,"change_7d":-11.1034,"mcap_usd":null,"listed_at":"2024-05-14","age_days":914,"implied_value_usd":5778420,"fitted_mcap_usd":4919182,"peer_odds":0.8493,"odds_factor":1.1747,"growth_pct":-11.1034,"category_effect":-0.2395},{"rank":105,"slug":"tessera-v","name":"Tessera V","category":"Dexs","chains":["Solana"],"tvl_usd":11128196,"change_7d":-3.7732,"mcap_usd":null,"listed_at":"2026-08-29","age_days":77,"implied_value_usd":5710484,"fitted_mcap_usd":5808095,"peer_odds":0.4664,"odds_factor":0.9832,"growth_pct":-3.7732,"category_effect":0.0209},{"rank":106,"slug":"damm-capital","name":"DAMM Capital","category":"Risk Curators","chains":["Ethereum","Arbitrum"],"tvl_usd":5816640,"change_7d":-10.5582,"mcap_usd":null,"listed_at":"2026-09-10","age_days":65,"implied_value_usd":5674442,"fitted_mcap_usd":7129546,"peer_odds":0.0918,"odds_factor":0.7959,"growth_pct":-10.5582,"category_effect":0.141},{"rank":107,"slug":"paimon","name":"Paimon","category":"RWA","chains":["Binance"],"tvl_usd":14099539,"change_7d":0.0075,"mcap_usd":null,"listed_at":"2026-02-17","age_days":270,"implied_value_usd":5649368,"fitted_mcap_usd":5966318,"peer_odds":0.3938,"odds_factor":0.9469,"growth_pct":0.0075,"category_effect":0.1078},{"rank":108,"slug":"reya-perps","name":"Reya Perps","category":"Derivatives","chains":["Reya Network"],"tvl_usd":9800082,"change_7d":-1.3282,"mcap_usd":null,"listed_at":"2024-08-13","age_days":823,"implied_value_usd":5647909,"fitted_mcap_usd":5478004,"peer_odds":0.562,"odds_factor":1.031,"growth_pct":-1.3282,"category_effect":0.1942},{"rank":109,"slug":"anthias-labs","name":"Anthias Labs","category":"Risk Curators","chains":["Base"],"tvl_usd":7340723,"change_7d":-9.861,"mcap_usd":null,"listed_at":"2026-05-05","age_days":193,"implied_value_usd":5639671,"fitted_mcap_usd":6836297,"peer_odds":0.1499,"odds_factor":0.825,"growth_pct":-9.861,"category_effect":0.141},{"rank":110,"slug":"stellar-dex","name":"Stellar DEX","category":"Dexs","chains":["Stellar"],"tvl_usd":13370320,"change_7d":-4.1027,"mcap_usd":null,"listed_at":"2025-06-04","age_days":528,"implied_value_usd":5585660,"fitted_mcap_usd":5060808,"peer_odds":0.7074,"odds_factor":1.1037,"growth_pct":-4.1027,"category_effect":0.0209},{"rank":111,"slug":"set-protocol","name":"Set Protocol","category":"Indexes","chains":["Ethereum"],"tvl_usd":10110428,"change_7d":-12.6978,"mcap_usd":null,"listed_at":null,"age_days":null,"implied_value_usd":5564715,"fitted_mcap_usd":5416120,"peer_odds":0.5549,"odds_factor":1.0274,"growth_pct":-12.6978,"category_effect":-0.0421},{"rank":112,"slug":"agni-finance","name":"Agni Finance","category":"Dexs","chains":["Mantle"],"tvl_usd":15126696,"change_7d":-4.0995,"mcap_usd":null,"listed_at":"2023-07-21","age_days":1212,"implied_value_usd":5557284,"fitted_mcap_usd":4852237,"peer_odds":0.7906,"odds_factor":1.1453,"growth_pct":-4.0995,"category_effect":0.0209},{"rank":113,"slug":"avant-aveth","name":"Avant avETH","category":"Onchain Capital Allocator","chains":["Ethereum"],"tvl_usd":23890230,"change_7d":-12.9245,"mcap_usd":null,"listed_at":"2025-10-24","age_days":386,"implied_value_usd":5517147,"fitted_mcap_usd":6113860,"peer_odds":0.3048,"odds_factor":0.9024,"growth_pct":-12.9245,"category_effect":-0.1851},{"rank":114,"slug":"reti-pooling","name":"Reti Pooling","category":"Staking Pool","chains":["Algorand"],"tvl_usd":65254391,"change_7d":-10.6865,"mcap_usd":null,"listed_at":"2025-01-24","age_days":659,"implied_value_usd":5507404,"fitted_mcap_usd":5449792,"peer_odds":0.5211,"odds_factor":1.0106,"growth_pct":-10.6865,"category_effect":-0.3981},{"rank":115,"slug":"tempo-stablecoin-dex","name":"Tempo Stablecoin Dex","category":"Dexs","chains":["Tempo"],"tvl_usd":17043713,"change_7d":1.7778,"mcap_usd":null,"listed_at":"2026-04-02","age_days":226,"implied_value_usd":5470877,"fitted_mcap_usd":5174126,"peer_odds":0.6147,"odds_factor":1.0574,"growth_pct":1.7778,"category_effect":0.0209},{"rank":116,"slug":"strato-cdp","name":"STRATO CDP","category":"CDP","chains":["Strato"],"tvl_usd":12637917,"change_7d":-18.4478,"mcap_usd":null,"listed_at":"2026-05-15","age_days":183,"implied_value_usd":5464107,"fitted_mcap_usd":5921236,"peer_odds":0.3456,"odds_factor":0.9228,"growth_pct":-18.4478,"category_effect":-0.1829},{"rank":117,"slug":"templar-lending","name":"Templar Lending","category":"Lending","chains":["Stellar","Ethereum","Bitcoin","Near","Zcash","Ripple","Solana","Flare","Doge","Cardano","Litecoin"],"tvl_usd":27210513,"change_7d":-5.153,"mcap_usd":null,"listed_at":"2025-08-12","age_days":459,"implied_value_usd":5462327,"fitted_mcap_usd":4824156,"peer_odds":0.7646,"odds_factor":1.1323,"growth_pct":-5.153,"category_effect":-0.1855},{"rank":118,"slug":"block-analitica","name":"Block Analitica","category":"Risk Curators","chains":["Base","Ethereum","Arbitrum","Sonic"],"tvl_usd":7739360,"change_7d":-10.154,"mcap_usd":null,"listed_at":"2025-05-20","age_days":543,"implied_value_usd":5443296,"fitted_mcap_usd":6222794,"peer_odds":0.2495,"odds_factor":0.8747,"growth_pct":-10.154,"category_effect":0.141},{"rank":119,"slug":"mystic-finance-lending","name":"Mystic Finance Lending","category":"Lending","chains":["Flare","Citrea","Plume Mainnet"],"tvl_usd":30236632,"change_7d":-4.6056,"mcap_usd":null,"listed_at":"2025-04-09","age_days":584,"implied_value_usd":5439434,"fitted_mcap_usd":4845503,"peer_odds":0.7451,"odds_factor":1.1226,"growth_pct":-4.6056,"category_effect":-0.1855},{"rank":120,"slug":"rocksolid-network","name":"RockSolid Network","category":"Yield","chains":["Ethereum"],"tvl_usd":18161180,"change_7d":-14.49,"mcap_usd":null,"listed_at":"2025-11-05","age_days":374,"implied_value_usd":5414755,"fitted_mcap_usd":5318608,"peer_odds":0.5362,"odds_factor":1.0181,"growth_pct":-14.49,"category_effect":-0.2098},{"rank":121,"slug":"katana-pre-launch","name":"Katana Pre-Launch","category":"Farm","chains":["Ethereum"],"tvl_usd":17633413,"change_7d":-3.1255,"mcap_usd":null,"listed_at":"2025-06-22","age_days":510,"implied_value_usd":5309891,"fitted_mcap_usd":5403456,"peer_odds":0.4654,"odds_factor":0.9827,"growth_pct":-3.1255,"category_effect":0},{"rank":122,"slug":"fstswap","name":"FstSwap","category":"Dexs","chains":["Binance"],"tvl_usd":11751516,"change_7d":-7.0751,"mcap_usd":null,"listed_at":"2022-09-20","age_days":1516,"implied_value_usd":5305309,"fitted_mcap_usd":4603026,"peer_odds":0.8051,"odds_factor":1.1526,"growth_pct":-7.0751,"category_effect":0.0209},{"rank":123,"slug":"sygnum-fiusd-liquidity-fund","name":"Sygnum FIUSD Liquidity Fund","category":"RWA","chains":["zkSync Era"],"tvl_usd":14194453,"change_7d":0.0759,"mcap_usd":null,"listed_at":"2024-09-25","age_days":780,"implied_value_usd":5292887,"fitted_mcap_usd":5214044,"peer_odds":0.5302,"odds_factor":1.0151,"growth_pct":0.0759,"category_effect":0.1078},{"rank":124,"slug":"exponent-yield-exchange","name":"Exponent Yield Exchange","category":"Yield","chains":["Solana"],"tvl_usd":45177163,"change_7d":-1.3185,"mcap_usd":null,"listed_at":"2025-02-03","age_days":649,"implied_value_usd":5268000,"fitted_mcap_usd":4949146,"peer_odds":0.6289,"odds_factor":1.0644,"growth_pct":-1.3185,"category_effect":-0.2098},{"rank":125,"slug":"estate-protocol","name":"Estate Protocol","category":"RWA","chains":["Arbitrum"],"tvl_usd":13945568,"change_7d":null,"mcap_usd":null,"listed_at":"2024-10-09","age_days":766,"implied_value_usd":5263552,"fitted_mcap_usd":5192340,"peer_odds":0.5274,"odds_factor":1.0137,"growth_pct":0,"category_effect":0.1078},{"rank":126,"slug":"hertzflow","name":"HertzFlow","category":"Derivatives","chains":["Binance"],"tvl_usd":6937718,"change_7d":0.0088,"mcap_usd":null,"listed_at":"2026-08-31","age_days":75,"implied_value_usd":5214679,"fitted_mcap_usd":5915246,"peer_odds":0.2631,"odds_factor":0.8816,"growth_pct":0.0088,"category_effect":0.1942},{"rank":127,"slug":"flux-finance","name":"Flux Finance","category":"Lending","chains":["Ethereum"],"tvl_usd":43614505,"change_7d":-0.0568,"mcap_usd":null,"listed_at":"2023-02-15","age_days":1368,"implied_value_usd":5167856,"fitted_mcap_usd":4461338,"peer_odds":0.8167,"odds_factor":1.1584,"growth_pct":-0.0568,"category_effect":-0.1855},{"rank":128,"slug":"pangolins","name":"Pangolins","category":"Risk Curators","chains":["Base","Binance"],"tvl_usd":8184353,"change_7d":-3.0776,"mcap_usd":null,"listed_at":"2026-09-04","age_days":71,"implied_value_usd":5136513,"fitted_mcap_usd":6425428,"peer_odds":0.0988,"odds_factor":0.7994,"growth_pct":-3.0776,"category_effect":0.141},{"rank":129,"slug":"bulk","name":"BULK","category":"Derivatives","chains":["Solana"],"tvl_usd":7473241,"change_7d":0.4638,"mcap_usd":null,"listed_at":"2026-06-08","age_days":159,"implied_value_usd":5076451,"fitted_mcap_usd":5497970,"peer_odds":0.3467,"odds_factor":0.9233,"growth_pct":0.4638,"category_effect":0.1942},{"rank":130,"slug":"hakutora","name":"Hakutora","category":"Risk Curators","chains":["Ethereum"],"tvl_usd":16194180,"change_7d":2.6714,"mcap_usd":null,"listed_at":"2025-05-20","age_days":543,"implied_value_usd":5021438,"fitted_mcap_usd":5748560,"peer_odds":0.247,"odds_factor":0.8735,"growth_pct":2.6714,"category_effect":0.141},{"rank":131,"slug":"byreal","name":"Byreal","category":"Dexs","chains":["Solana"],"tvl_usd":8878040,"change_7d":-6.9178,"mcap_usd":null,"listed_at":"2025-06-30","age_days":502,"implied_value_usd":4993683,"fitted_mcap_usd":4554437,"peer_odds":0.6929,"odds_factor":1.0964,"growth_pct":-6.9178,"category_effect":0.0209},{"rank":132,"slug":"loopscale-curation","name":"Loopscale Curation","category":"Risk Curators","chains":["Solana"],"tvl_usd":6374060,"change_7d":-3.5755,"mcap_usd":null,"listed_at":"2026-09-30","age_days":45,"implied_value_usd":4791220,"fitted_mcap_usd":6080932,"peer_odds":0.0758,"odds_factor":0.7879,"growth_pct":-3.5755,"category_effect":0.141},{"rank":133,"slug":"turboflow-perps","name":"TurboFlow Perps","category":"Derivatives","chains":["Binance","Solana"],"tvl_usd":6664850,"change_7d":-0.9998,"mcap_usd":null,"listed_at":"2025-11-05","age_days":374,"implied_value_usd":4791039,"fitted_mcap_usd":4895663,"peer_odds":0.4573,"odds_factor":0.9786,"growth_pct":-0.9998,"category_effect":0.1942},{"rank":134,"slug":"subfrost","name":"SUBFROST","category":"Decentralized BTC","chains":["Bitcoin","Ethereum"],"tvl_usd":7781298,"change_7d":-9.3921,"mcap_usd":null,"listed_at":"2026-07-29","age_days":108,"implied_value_usd":4765256,"fitted_mcap_usd":5392468,"peer_odds":0.2674,"odds_factor":0.8837,"growth_pct":-9.3921,"category_effect":0},{"rank":135,"slug":"felix-cdp","name":"Felix CDP","category":"CDP","chains":["Hyperliquid L1"],"tvl_usd":18895180,"change_7d":-10.387,"mcap_usd":null,"listed_at":"2025-04-08","age_days":585,"implied_value_usd":4705646,"fitted_mcap_usd":4701052,"peer_odds":0.502,"odds_factor":1.001,"growth_pct":-10.387,"category_effect":-0.1829},{"rank":136,"slug":"rif-on-chain","name":"RIF ON CHAIN","category":"Dual-Token Stablecoin","chains":["RSK"],"tvl_usd":16676100,"change_7d":-9.7195,"mcap_usd":null,"listed_at":"2024-01-12","age_days":1037,"implied_value_usd":4671695,"fitted_mcap_usd":4488183,"peer_odds":0.5818,"odds_factor":1.0409,"growth_pct":-9.7195,"category_effect":-0.1323},{"rank":137,"slug":"alphagrowth","name":"alphagrowth","category":"Risk Curators","chains":["Base","Unichain","Ethereum","Linea","Monad"],"tvl_usd":5798353,"change_7d":-9.0719,"mcap_usd":null,"listed_at":"2025-10-03","age_days":407,"implied_value_usd":4597788,"fitted_mcap_usd":5338727,"peer_odds":0.2224,"odds_factor":0.8612,"growth_pct":-9.0719,"category_effect":0.141},{"rank":138,"slug":"katana-dex","name":"Katana DEX","category":"Dexs","chains":["Ronin"],"tvl_usd":7469630,"change_7d":-10.0969,"mcap_usd":null,"listed_at":"2021-11-07","age_days":1833,"implied_value_usd":4574877,"fitted_mcap_usd":3955653,"peer_odds":0.8131,"odds_factor":1.1565,"growth_pct":-10.0969,"category_effect":0.0209},{"rank":139,"slug":"stellar-amm","name":"Stellar AMM","category":"Dexs","chains":["Stellar"],"tvl_usd":7656553,"change_7d":-4.4823,"mcap_usd":null,"listed_at":"2026-05-18","age_days":180,"implied_value_usd":4544748,"fitted_mcap_usd":4399789,"peer_odds":0.5659,"odds_factor":1.0329,"growth_pct":-4.4823,"category_effect":0.0209},{"rank":140,"slug":"native-credit-pool","name":"Native Credit Pool","category":"Lending","chains":["Morph","Ethereum","Binance","Base","Arbitrum","Robinhood Chain","X Layer"],"tvl_usd":19086720,"change_7d":-7.0851,"mcap_usd":null,"listed_at":"2024-05-23","age_days":905,"implied_value_usd":4528036,"fitted_mcap_usd":3940950,"peer_odds":0.7979,"odds_factor":1.149,"growth_pct":-7.0851,"category_effect":-0.1855},{"rank":141,"slug":"makina","name":"Makina","category":"Onchain Capital Allocator","chains":["Ethereum","Base"],"tvl_usd":38711093,"change_7d":-0.066,"mcap_usd":null,"listed_at":"2025-11-05","age_days":374,"implied_value_usd":4506128,"fitted_mcap_usd":4955575,"peer_odds":0.3186,"odds_factor":0.9093,"growth_pct":-0.066,"category_effect":-0.1851},{"rank":142,"slug":"noon","name":"Noon","category":"Yield","chains":["Ethereum","Sophon","zkSync Era","TAC"],"tvl_usd":38329220,"change_7d":1.1384,"mcap_usd":null,"listed_at":"2025-02-03","age_days":649,"implied_value_usd":4457423,"fitted_mcap_usd":4154571,"peer_odds":0.6458,"odds_factor":1.0729,"growth_pct":1.1384,"category_effect":-0.2098},{"rank":143,"slug":"ultrayield-vaults","name":"UltraYield Vaults","category":"Onchain Capital Allocator","chains":["Ethereum"],"tvl_usd":18404824,"change_7d":-10.6883,"mcap_usd":null,"listed_at":"2025-10-21","age_days":389,"implied_value_usd":4422559,"fitted_mcap_usd":4914286,"peer_odds":0.2999,"odds_factor":0.8999,"growth_pct":-10.6883,"category_effect":-0.1851},{"rank":144,"slug":"syncswap","name":"SyncSwap","category":"Dexs","chains":["zkSync Era","Linea","Scroll","Sophon"],"tvl_usd":7266961,"change_7d":-8.4085,"mcap_usd":null,"listed_at":"2023-03-27","age_days":1328,"implied_value_usd":4396775,"fitted_mcap_usd":3822334,"peer_odds":0.8006,"odds_factor":1.1503,"growth_pct":-8.4085,"category_effect":0.0209},{"rank":145,"slug":"temple","name":"Temple","category":"Dexs","chains":["Canton"],"tvl_usd":6296885,"change_7d":-5.3161,"mcap_usd":null,"listed_at":"2026-08-11","age_days":95,"implied_value_usd":4393699,"fitted_mcap_usd":4441466,"peer_odds":0.4785,"odds_factor":0.9892,"growth_pct":-5.3161,"category_effect":0.0209},{"rank":146,"slug":"boros","name":"Boros","category":"Interest Rate Derivatives","chains":["Arbitrum"],"tvl_usd":6838100,"change_7d":-10.3792,"mcap_usd":null,"listed_at":"2025-08-07","age_days":464,"implied_value_usd":4190366,"fitted_mcap_usd":4336860,"peer_odds":0.4324,"odds_factor":0.9662,"growth_pct":-10.3792,"category_effect":0},{"rank":147,"slug":"agua","name":"Agua","category":"Onchain Capital Allocator","chains":["Ethereum","Monad"],"tvl_usd":20194381,"change_7d":-4.984,"mcap_usd":null,"listed_at":"2026-08-03","age_days":103,"implied_value_usd":4181557,"fitted_mcap_usd":4969653,"peer_odds":0.1828,"odds_factor":0.8414,"growth_pct":-4.984,"category_effect":-0.1851},{"rank":148,"slug":"icarus-cl","name":"Icarus CL","category":"Dexs","chains":["RISE"],"tvl_usd":8023861,"change_7d":-0.0588,"mcap_usd":null,"listed_at":"2026-08-21","age_days":85,"implied_value_usd":4163061,"fitted_mcap_usd":4225331,"peer_odds":0.4705,"odds_factor":0.9853,"growth_pct":-0.0588,"category_effect":0.0209},{"rank":149,"slug":"vault-street","name":"Vault Street","category":"RWA","chains":["Ethereum"],"tvl_usd":7001824,"change_7d":-0.5323,"mcap_usd":null,"listed_at":"2026-07-10","age_days":127,"implied_value_usd":4158353,"fitted_mcap_usd":4646608,"peer_odds":0.2898,"odds_factor":0.8949,"growth_pct":-0.5323,"category_effect":0.1078},{"rank":150,"slug":"binaryx-platform","name":"Binaryx Platform","category":"RWA","chains":["Polygon"],"tvl_usd":8993770,"change_7d":0.0032,"mcap_usd":null,"listed_at":"2024-02-01","age_days":1017,"implied_value_usd":4085776,"fitted_mcap_usd":3980939,"peer_odds":0.5527,"odds_factor":1.0263,"growth_pct":0.0032,"category_effect":0.1078},{"rank":151,"slug":"valantis-sthype-restaking","name":"Valantis stHYPE Restaking","category":"Restaking","chains":["Hyperliquid L1"],"tvl_usd":8193911,"change_7d":-1.3102,"mcap_usd":null,"listed_at":"2026-10-30","age_days":15,"implied_value_usd":4066701,"fitted_mcap_usd":4909504,"peer_odds":0.1567,"odds_factor":0.8283,"growth_pct":-1.3102,"category_effect":-0.0321},{"rank":152,"slug":"exponent-strategy-vaults","name":"Exponent Strategy Vaults","category":"Onchain Capital Allocator","chains":["Solana"],"tvl_usd":16952539,"change_7d":-7.5244,"mcap_usd":null,"listed_at":"2026-06-17","age_days":150,"implied_value_usd":4043018,"fitted_mcap_usd":4740724,"peer_odds":0.2057,"odds_factor":0.8528,"growth_pct":-7.5244,"category_effect":-0.1851},{"rank":153,"slug":"defa-by-invoicemate","name":"Defa By InvoiceMate","category":"RWA","chains":["Stellar","ZIGChain","Starknet"],"tvl_usd":7188149,"change_7d":-0.0025,"mcap_usd":null,"listed_at":"2026-02-25","age_days":262,"implied_value_usd":3976519,"fitted_mcap_usd":4213346,"peer_odds":0.3876,"odds_factor":0.9438,"growth_pct":-0.0025,"category_effect":0.1078},{"rank":154,"slug":"plasma-saving-vaults","name":"Plasma Saving Vaults","category":"Onchain Capital Allocator","chains":["Plasma"],"tvl_usd":31744697,"change_7d":0.2368,"mcap_usd":null,"listed_at":"2025-09-26","age_days":414,"implied_value_usd":3966929,"fitted_mcap_usd":4361624,"peer_odds":0.319,"odds_factor":0.9095,"growth_pct":0.2368,"category_effect":-0.1851},{"rank":155,"slug":"adrastea-validator","name":"Adrastea Validator","category":"Staking Pool","chains":["Solana"],"tvl_usd":22106682,"change_7d":-16.7108,"mcap_usd":null,"listed_at":"2025-09-15","age_days":425,"implied_value_usd":3943450,"fitted_mcap_usd":4073708,"peer_odds":0.436,"odds_factor":0.968,"growth_pct":-16.7108,"category_effect":-0.3981},{"rank":156,"slug":"lulo","name":"Lulo","category":"Yield Aggregator","chains":["Solana"],"tvl_usd":24457058,"change_7d":-4.7863,"mcap_usd":null,"listed_at":"2024-08-17","age_days":819,"implied_value_usd":3922463,"fitted_mcap_usd":3691662,"peer_odds":0.625,"odds_factor":1.0625,"growth_pct":-4.7863,"category_effect":-0.2395},{"rank":157,"slug":"goose","name":"Goose","category":"CeDeFi","chains":["Binance","Op_Bnb","Arbitrum","Ethereum"],"tvl_usd":12798539,"change_7d":0.0103,"mcap_usd":null,"listed_at":"2024-11-14","age_days":730,"implied_value_usd":3913886,"fitted_mcap_usd":3895823,"peer_odds":0.5093,"odds_factor":1.0046,"growth_pct":0.0103,"category_effect":0},{"rank":158,"slug":"starknet-btc-staking","name":"Starknet BTC Staking","category":"Staking Pool","chains":["Starknet"],"tvl_usd":46615368,"change_7d":-4.3421,"mcap_usd":null,"listed_at":"2026-04-06","age_days":222,"implied_value_usd":3910541,"fitted_mcap_usd":4174206,"peer_odds":0.3737,"odds_factor":0.9368,"growth_pct":-4.3421,"category_effect":-0.3981},{"rank":159,"slug":"d2-finance","name":"D2 Finance","category":"Onchain Capital Allocator","chains":["Hyperliquid L1","Arbitrum","Base","Ethereum","Robinhood Chain","Berachain","Optimism"],"tvl_usd":22590871,"change_7d":-3.939,"mcap_usd":null,"listed_at":"2024-07-05","age_days":862,"implied_value_usd":3756135,"fitted_mcap_usd":3867359,"peer_odds":0.4425,"odds_factor":0.9712,"growth_pct":-3.939,"category_effect":-0.1851},{"rank":160,"slug":"neutral-trade","name":"Neutral Trade","category":"Onchain Capital Allocator","chains":["Solana","Robinhood Chain","Ethereum","Monad"],"tvl_usd":21380669,"change_7d":-4.2692,"mcap_usd":null,"listed_at":"2024-12-23","age_days":691,"implied_value_usd":3699255,"fitted_mcap_usd":3912221,"peer_odds":0.3911,"odds_factor":0.9456,"growth_pct":-4.2692,"category_effect":-0.1851},{"rank":161,"slug":"goonfi","name":"GoonFi","category":"Dexs","chains":["Solana"],"tvl_usd":5227088,"change_7d":-2.2019,"mcap_usd":null,"listed_at":"2026-08-31","age_days":75,"implied_value_usd":3603813,"fitted_mcap_usd":3708806,"peer_odds":0.4434,"odds_factor":0.9717,"growth_pct":-2.2019,"category_effect":0.0209},{"rank":162,"slug":"gamma-research","name":"Gamma Research","category":"Risk Curators","chains":["Monad"],"tvl_usd":21709938,"change_7d":21.2903,"mcap_usd":null,"listed_at":"2026-09-03","age_days":72,"implied_value_usd":3544002,"fitted_mcap_usd":4413176,"peer_odds":0.1061,"odds_factor":0.8031,"growth_pct":21.2903,"category_effect":0.141},{"rank":163,"slug":"communityv3","name":"CommunityV3","category":"Dexs","chains":["Ethereum"],"tvl_usd":17407286,"change_7d":18.2229,"mcap_usd":null,"listed_at":"2026-10-19","age_days":26,"implied_value_usd":3493210,"fitted_mcap_usd":3786617,"peer_odds":0.345,"odds_factor":0.9225,"growth_pct":18.2229,"category_effect":0.0209},{"rank":164,"slug":"nucleus","name":"Nucleus","category":"Yield Aggregator","chains":["Plume Mainnet","Ethereum","Arbitrum","Swellchain"],"tvl_usd":5007171,"change_7d":-24.2361,"mcap_usd":null,"listed_at":"2024-12-11","age_days":703,"implied_value_usd":3473598,"fitted_mcap_usd":3327224,"peer_odds":0.588,"odds_factor":1.044,"growth_pct":-24.2361,"category_effect":-0.2395},{"rank":165,"slug":"steer-protocol","name":"Steer Protocol","category":"Liquidity Manager","chains":["Binance","Katana","Base","Flare","Ethereum","Bittensor EVM","Polygon","Manta","Nibiru","Robinhood Chain","Avalanche","Metis","Mode","Arbitrum","Linea","Hyperliquid L1","Sonic","Zircuit","Sei","Optimism","Celo","Scroll","RSK","Berachain","X Layer","Mantle","Telos","Fantom","Filecoin","Unichain","ApeChain","Taiko","zkLink","Evmos","ThunderCore","Kava","Polygon zkEVM","Astar","Blast","Moonbeam","ZetaChain","Hemi","Saga","Ronin","Soneium"],"tvl_usd":13740727,"change_7d":-7.725,"mcap_usd":null,"listed_at":"2023-05-30","age_days":1264,"implied_value_usd":3457791,"fitted_mcap_usd":2932206,"peer_odds":0.8585,"odds_factor":1.1792,"growth_pct":-7.725,"category_effect":-0.2308},{"rank":166,"slug":"bucket-cdp","name":"Bucket CDP","category":"CDP","chains":["Sui"],"tvl_usd":12689880,"change_7d":-8.7832,"mcap_usd":null,"listed_at":"2023-07-06","age_days":1227,"implied_value_usd":3418737,"fitted_mcap_usd":3276108,"peer_odds":0.5871,"odds_factor":1.0435,"growth_pct":-8.7832,"category_effect":-0.1829},{"rank":167,"slug":"hyperbeat-earn","name":"Hyperbeat Earn","category":"Yield Aggregator","chains":["Hyperliquid L1"],"tvl_usd":17615173,"change_7d":-4.9692,"mcap_usd":null,"listed_at":"2025-04-28","age_days":565,"implied_value_usd":3398533,"fitted_mcap_usd":3283062,"peer_odds":0.5703,"odds_factor":1.0352,"growth_pct":-4.9692,"category_effect":-0.2395},{"rank":168,"slug":"vesu","name":"Vesu","category":"Lending","chains":["Starknet"],"tvl_usd":8910633,"change_7d":-10.4678,"mcap_usd":null,"listed_at":"2024-07-12","age_days":855,"implied_value_usd":3386374,"fitted_mcap_usd":3014072,"peer_odds":0.747,"odds_factor":1.1235,"growth_pct":-10.4678,"category_effect":-0.1855},{"rank":169,"slug":"fluxion-network","name":"Fluxion Network","category":"Dexs","chains":["Mantle"],"tvl_usd":7128833,"change_7d":2.0802,"mcap_usd":null,"listed_at":"2026-01-03","age_days":315,"implied_value_usd":3318353,"fitted_mcap_usd":3110387,"peer_odds":0.6337,"odds_factor":1.0669,"growth_pct":2.0802,"category_effect":0.0209},{"rank":170,"slug":"strata-markets","name":"Strata Markets","category":"Yield","chains":["Ethereum"],"tvl_usd":14899908,"change_7d":-3.9707,"mcap_usd":null,"listed_at":"2025-10-16","age_days":394,"implied_value_usd":3314497,"fitted_mcap_usd":3253126,"peer_odds":0.5377,"odds_factor":1.0189,"growth_pct":-3.9707,"category_effect":-0.2098},{"rank":171,"slug":"kava-mint","name":"Kava Mint","category":"CDP","chains":["Kava"],"tvl_usd":10497149,"change_7d":-8.1034,"mcap_usd":null,"listed_at":null,"age_days":null,"implied_value_usd":3255453,"fitted_mcap_usd":3381005,"peer_odds":0.4257,"odds_factor":0.9629,"growth_pct":-8.1034,"category_effect":-0.1829},{"rank":172,"slug":"felix-vaults","name":"Felix Vaults","category":"Onchain Capital Allocator","chains":["Hyperliquid L1"],"tvl_usd":31906510,"change_7d":5.3279,"mcap_usd":null,"listed_at":"2025-05-28","age_days":535,"implied_value_usd":3252517,"fitted_mcap_usd":3518528,"peer_odds":0.3488,"odds_factor":0.9244,"growth_pct":5.3279,"category_effect":-0.1851},{"rank":173,"slug":"defindex","name":"DeFindex","category":"Yield Aggregator","chains":["Stellar"],"tvl_usd":18508985,"change_7d":-1.637,"mcap_usd":null,"listed_at":"2026-02-11","age_days":276,"implied_value_usd":3237831,"fitted_mcap_usd":3272252,"peer_odds":0.479,"odds_factor":0.9895,"growth_pct":-1.637,"category_effect":-0.2395},{"rank":174,"slug":"exponent-risk-tranching","name":"Exponent Risk Tranching","category":"Yield","chains":["Solana"],"tvl_usd":13424399,"change_7d":-1.5552,"mcap_usd":null,"listed_at":"2026-07-15","age_days":122,"implied_value_usd":3089522,"fitted_mcap_usd":3277913,"peer_odds":0.3851,"odds_factor":0.9425,"growth_pct":-1.5552,"category_effect":-0.2098},{"rank":175,"slug":"perena-vaults","name":"Perena Vaults","category":"Onchain Capital Allocator","chains":["Solana"],"tvl_usd":17232534,"change_7d":-1.1868,"mcap_usd":null,"listed_at":"2025-12-31","age_days":318,"implied_value_usd":3067046,"fitted_mcap_usd":3452008,"peer_odds":0.277,"odds_factor":0.8885,"growth_pct":-1.1868,"category_effect":-0.1851},{"rank":176,"slug":"bend","name":"BEND","category":"Lending","chains":["Berachain"],"tvl_usd":9018862,"change_7d":-4.9551,"mcap_usd":null,"listed_at":"2025-10-22","age_days":388,"implied_value_usd":2970774,"fitted_mcap_usd":2747986,"peer_odds":0.6621,"odds_factor":1.0811,"growth_pct":-4.9551,"category_effect":-0.1855},{"rank":177,"slug":"bima-cdp","name":"BIMA CDP","category":"CDP","chains":["Bitcoin","Ethereum","Hemi","CORE","Sonic","Plume Mainnet","Binance","Goat"],"tvl_usd":9657334,"change_7d":-6.4116,"mcap_usd":null,"listed_at":"2025-05-28","age_days":535,"implied_value_usd":2935783,"fitted_mcap_usd":2898793,"peer_odds":0.5255,"odds_factor":1.0128,"growth_pct":-6.4116,"category_effect":-0.1829},{"rank":178,"slug":"swan-dao","name":"Swan DAO","category":"CDP","chains":["Ethereum"],"tvl_usd":6142072,"change_7d":null,"mcap_usd":null,"listed_at":"2026-11-12","age_days":2,"implied_value_usd":2741041,"fitted_mcap_usd":3527432,"peer_odds":0.0541,"odds_factor":0.7771,"growth_pct":0,"category_effect":-0.1829},{"rank":179,"slug":"metalx-swap","name":"MetalX Swap","category":"Dexs","chains":["Proton"],"tvl_usd":7194753,"change_7d":4.5779,"mcap_usd":null,"listed_at":"2022-04-04","age_days":1685,"implied_value_usd":2654868,"fitted_mcap_usd":2302866,"peer_odds":0.8057,"odds_factor":1.1529,"growth_pct":4.5779,"category_effect":0.0209},{"rank":180,"slug":"vena-finance","name":"Vena Finance","category":"Lending","chains":["Fluent"],"tvl_usd":9223143,"change_7d":0.3217,"mcap_usd":null,"listed_at":"2026-05-20","age_days":178,"implied_value_usd":2621748,"fitted_mcap_usd":2536518,"peer_odds":0.5672,"odds_factor":1.0336,"growth_pct":0.3217,"category_effect":-0.1855},{"rank":181,"slug":"yieldfi","name":"YieldFi","category":"Yield Aggregator","chains":["Ethereum","Base","Arbitrum","Plume Mainnet","Sonic","Binance","Optimism","Plasma","Katana","TAC","Saga","Avalanche","Linea"],"tvl_usd":10760030,"change_7d":-3.4931,"mcap_usd":null,"listed_at":"2025-01-06","age_days":677,"implied_value_usd":2544614,"fitted_mcap_usd":2350148,"peer_odds":0.6655,"odds_factor":1.0827,"growth_pct":-3.4931,"category_effect":-0.2395},{"rank":182,"slug":"fira","name":"Fira","category":"Lending","chains":["Ethereum"],"tvl_usd":19999009,"change_7d":11.6361,"mcap_usd":null,"listed_at":"2026-01-27","age_days":291,"implied_value_usd":2542584,"fitted_mcap_usd":2368262,"peer_odds":0.6472,"odds_factor":1.0736,"growth_pct":11.6361,"category_effect":-0.1855},{"rank":183,"slug":"syntropia","name":"Syntropia","category":"Yield Aggregator","chains":["Ethereum"],"tvl_usd":13588961,"change_7d":-0.0228,"mcap_usd":null,"listed_at":"2025-10-15","age_days":395,"implied_value_usd":2530157,"fitted_mcap_usd":2508291,"peer_odds":0.5174,"odds_factor":1.0087,"growth_pct":-0.0228,"category_effect":-0.2395},{"rank":184,"slug":"snuggle","name":"Snuggle","category":"Liquidity Manager","chains":["Robinhood Chain","Base","Arbitrum"],"tvl_usd":10681820,"change_7d":-2.7551,"mcap_usd":null,"listed_at":"2026-02-14","age_days":273,"implied_value_usd":2518485,"fitted_mcap_usd":2612158,"peer_odds":0.4283,"odds_factor":0.9641,"growth_pct":-2.7551,"category_effect":-0.2308},{"rank":185,"slug":"btcfi-cdp","name":"BTCFi CDP","category":"CDP","chains":["Bifrost Network","Bitcoin","Base","CORE"],"tvl_usd":6039993,"change_7d":-10.494,"mcap_usd":null,"listed_at":"2024-04-22","age_days":936,"implied_value_usd":2516485,"fitted_mcap_usd":2448364,"peer_odds":0.5556,"odds_factor":1.0278,"growth_pct":-10.494,"category_effect":-0.1829},{"rank":186,"slug":"growihf","name":"GrowiHF","category":"Yield","chains":["Hyperliquid L1","Hibachi"],"tvl_usd":12818453,"change_7d":0.9833,"mcap_usd":null,"listed_at":"2025-03-10","age_days":614,"implied_value_usd":2489995,"fitted_mcap_usd":2373861,"peer_odds":0.5978,"odds_factor":1.0489,"growth_pct":0.9833,"category_effect":-0.2098},{"rank":187,"slug":"granite","name":"Granite","category":"Lending","chains":["Stacks"],"tvl_usd":6183687,"change_7d":-4.2845,"mcap_usd":null,"listed_at":"2025-06-04","age_days":528,"implied_value_usd":2316353,"fitted_mcap_usd":2116740,"peer_odds":0.6886,"odds_factor":1.0943,"growth_pct":-4.2845,"category_effect":-0.1855},{"rank":188,"slug":"t3tris-finance","name":"T3tris Finance","category":"Onchain Capital Allocator","chains":["Arbitrum","Robinhood Chain"],"tvl_usd":13863510,"change_7d":6.7145,"mcap_usd":null,"listed_at":"2026-06-25","age_days":142,"implied_value_usd":2182840,"fitted_mcap_usd":2564248,"peer_odds":0.2025,"odds_factor":0.8513,"growth_pct":6.7145,"category_effect":-0.1851},{"rank":189,"slug":"aftermath-aflp","name":"Aftermath afLP","category":"Yield","chains":["Sui"],"tvl_usd":6451190,"change_7d":-1.7294,"mcap_usd":null,"listed_at":"2026-03-26","age_days":233,"implied_value_usd":2016957,"fitted_mcap_usd":2071025,"peer_odds":0.4478,"odds_factor":0.9739,"growth_pct":-1.7294,"category_effect":-0.2098},{"rank":190,"slug":"qearn","name":"Qearn","category":"Staking Pool","chains":["Qubic"],"tvl_usd":10991952,"change_7d":-8.5249,"mcap_usd":null,"listed_at":"2025-03-20","age_days":604,"implied_value_usd":1971801,"fitted_mcap_usd":2008786,"peer_odds":0.4632,"odds_factor":0.9816,"growth_pct":-8.5249,"category_effect":-0.3981},{"rank":191,"slug":"catfee-staking-vault","name":"CatFee Staking Vault","category":"Staking Pool","chains":["Tron"],"tvl_usd":16393978,"change_7d":-1.9617,"mcap_usd":null,"listed_at":"2025-09-11","age_days":429,"implied_value_usd":1966720,"fitted_mcap_usd":2038529,"peer_odds":0.4295,"odds_factor":0.9648,"growth_pct":-1.9617,"category_effect":-0.3981},{"rank":192,"slug":"wemix.fi-staking","name":"WEMIX.FI Staking","category":"Staking Pool","chains":["WEMIX"],"tvl_usd":11332836,"change_7d":-8.8705,"mcap_usd":null,"listed_at":"2023-05-03","age_days":1291,"implied_value_usd":1933732,"fitted_mcap_usd":1875136,"peer_odds":0.5625,"odds_factor":1.0312,"growth_pct":-8.8705,"category_effect":-0.3981},{"rank":193,"slug":"superearn","name":"SuperEarn","category":"Yield","chains":["Klaytn"],"tvl_usd":9764948,"change_7d":5.3326,"mcap_usd":null,"listed_at":"2025-12-30","age_days":319,"implied_value_usd":1911807,"fitted_mcap_usd":1912504,"peer_odds":0.4993,"odds_factor":0.9996,"growth_pct":5.3326,"category_effect":-0.2098},{"rank":194,"slug":"stablehodl","name":"StableHodl","category":"Yield","chains":["Polygon","Ethereum","Binance","HeLa"],"tvl_usd":6358544,"change_7d":0.0056,"mcap_usd":null,"listed_at":"2025-06-23","age_days":509,"implied_value_usd":1808436,"fitted_mcap_usd":1746487,"peer_odds":0.5709,"odds_factor":1.0355,"growth_pct":0.0056,"category_effect":-0.2098},{"rank":195,"slug":"flying-tulip-ftusd","name":"Flying Tulip ftUSD","category":"Yield Aggregator","chains":["Ethereum","Sonic","Binance"],"tvl_usd":5694315,"change_7d":-1.6033,"mcap_usd":null,"listed_at":"2026-04-27","age_days":201,"implied_value_usd":1766960,"fitted_mcap_usd":1838100,"peer_odds":0.4226,"odds_factor":0.9613,"growth_pct":-1.6033,"category_effect":-0.2395},{"rank":196,"slug":"3jane-lending","name":"3Jane Lending","category":"Uncollateralized Lending","chains":["Ethereum"],"tvl_usd":14030807,"change_7d":26.3009,"mcap_usd":null,"listed_at":"2025-09-03","age_days":437,"implied_value_usd":1634019,"fitted_mcap_usd":1682384,"peer_odds":0.4425,"odds_factor":0.9713,"growth_pct":26.3009,"category_effect":0},{"rank":197,"slug":"august-digital","name":"August Digital","category":"Risk Curators","chains":["Monad","Ethereum"],"tvl_usd":22373995,"change_7d":77.9812,"mcap_usd":null,"listed_at":"2026-09-02","age_days":73,"implied_value_usd":1271887,"fitted_mcap_usd":1579987,"peer_odds":0.11,"odds_factor":0.805,"growth_pct":50,"category_effect":0.141},{"rank":198,"slug":"mezzanine","name":"Mezzanine","category":"Yield","chains":["Ethereum","Solana"],"tvl_usd":5851280,"change_7d":18.5975,"mcap_usd":null,"listed_at":"2026-10-27","age_days":18,"implied_value_usd":1093282,"fitted_mcap_usd":1299543,"peer_odds":0.1826,"odds_factor":0.8413,"growth_pct":18.5975,"category_effect":-0.2098},{"rank":199,"slug":"shift-defi","name":"Shift DeFi","category":"Yield","chains":["Ethereum"],"tvl_usd":47599147,"change_7d":4448.4747,"mcap_usd":null,"listed_at":"2026-09-30","age_days":45,"implied_value_usd":999708,"fitted_mcap_usd":1110917,"peer_odds":0.2998,"odds_factor":0.8999,"growth_pct":50,"category_effect":-0.2098},{"rank":200,"slug":"theo-network-thbill","name":"Theo Network thBill","category":"RWA","chains":["Stable","Ethereum","Arbitrum","Base","Monad","Solana"],"tvl_usd":11810283,"change_7d":94.0117,"mcap_usd":null,"listed_at":"2025-09-10","age_days":430,"implied_value_usd":830118,"fitted_mcap_usd":836103,"peer_odds":0.4857,"odds_factor":0.9928,"growth_pct":50,"category_effect":0.1078},{"rank":201,"slug":"manifest-trade","name":"Manifest Trade","category":"Dexs","chains":["Solana"],"tvl_usd":9084105,"change_7d":73.6522,"mcap_usd":null,"listed_at":"2024-11-13","age_days":731,"implied_value_usd":622600,"fitted_mcap_usd":557547,"peer_odds":0.7334,"odds_factor":1.1167,"growth_pct":50,"category_effect":0.0209},{"rank":202,"slug":"nuva","name":"NUVA","category":"Yield","chains":["Provenance","Ethereum"],"tvl_usd":15864571,"change_7d":160.8009,"mcap_usd":null,"listed_at":"2026-07-07","age_days":130,"implied_value_usd":520838,"fitted_mcap_usd":547013,"peer_odds":0.4043,"odds_factor":0.9521,"growth_pct":50,"category_effect":-0.2098},{"rank":203,"slug":"monolith-market","name":"Monolith Market","category":"CDP","chains":["Ethereum"],"tvl_usd":7156099,"change_7d":162.8578,"mcap_usd":null,"listed_at":"2026-05-07","age_days":191,"implied_value_usd":335759,"fitted_mcap_usd":365516,"peer_odds":0.3372,"odds_factor":0.9186,"growth_pct":50,"category_effect":-0.1829}],"live":[{"slug":"rain","name":"Rain","category":"Prediction Market","chains":["Arbitrum"],"tvl_usd":6612528,"mcap_usd":2646363290,"change_7d":-36.6488},{"slug":"aave-v2","name":"Aave V2","category":"Lending","chains":["Ethereum","Polygon","Avalanche"],"tvl_usd":90919562,"mcap_usd":1723499485,"change_7d":-7.8689},{"slug":"mantle-bridge","name":"Mantle Bridge","category":"Canonical Bridge","chains":["Ethereum"],"tvl_usd":91611319,"mcap_usd":1332654362,"change_7d":-14.5449},{"slug":"bitway-earn","name":"Bitway Earn","category":"Basis Trading","chains":["Binance"],"tvl_usd":33419734,"mcap_usd":1208793873,"change_7d":-0.4055},{"slug":"polygon-bridge","name":"Polygon Bridge","category":"Canonical Bridge","chains":["Ethereum"],"tvl_usd":2561365424,"mcap_usd":901671433,"change_7d":-4.6646},{"slug":"falcon-finance","name":"Falcon Finance","category":"Basis Trading","chains":["Ethereum"],"tvl_usd":1557707205,"mcap_usd":318146200,"change_7d":-6.1005},{"slug":"starknet-bridge","name":"Starknet Bridge","category":"Canonical Bridge","chains":["Ethereum"],"tvl_usd":213051107,"mcap_usd":286418424,"change_7d":-10.4613},{"slug":"lido","name":"Lido","category":"Liquid Staking","chains":["Ethereum","Solana","Terra","Moonriver","Moonbeam"],"tvl_usd":18721539391,"mcap_usd":251037363,"change_7d":-13.9722},{"slug":"flokifi-locker","name":"FlokiFi Locker","category":"Token Locker","chains":["Binance","Ethereum","Base","Cronos","Arbitrum","Optimism","Avalanche","Fantom","Polygon","Kucoin","Op_Bnb","OKExChain","Evmos","Dogechain","Blast"],"tvl_usd":10045588,"mcap_usd":190621074,"change_7d":-10.5477},{"slug":"thorchain-dex","name":"THORChain DEX","category":"Dexs","chains":["Thorchain","Bitcoin","Ethereum","Binance","Bitcoincash","Ripple","Avalanche","Doge","Litecoin","Tron","Base","Cosmos","Solana"],"tvl_usd":56421343,"mcap_usd":179551766,"change_7d":-7.662},{"slug":"cap","name":"cap","category":"Lending","chains":["Ethereum"],"tvl_usd":159772077,"mcap_usd":166714858,"change_7d":-12.0202},{"slug":"anvil","name":"Anvil","category":"Collateral Management","chains":["Ethereum"],"tvl_usd":13125243,"mcap_usd":159606035,"change_7d":-8.6811},{"slug":"eigencloud","name":"EigenCloud","category":"Restaking","chains":["Ethereum"],"tvl_usd":4903633832,"mcap_usd":155971221,"change_7d":-14.3731},{"slug":"convex-finance","name":"Convex Finance","category":"Yield","chains":["Ethereum","Fraxtal","Arbitrum","Polygon"],"tvl_usd":461947766,"mcap_usd":148210942,"change_7d":-9.0571},{"slug":"zama","name":"Zama","category":"Privacy","chains":["Ethereum"],"tvl_usd":90279448,"mcap_usd":147586329,"change_7d":-17.4161},{"slug":"railgun","name":"Railgun","category":"Privacy","chains":["Ethereum","Arbitrum","Binance","Polygon"],"tvl_usd":107702928,"mcap_usd":104378062,"change_7d":0.4841},{"slug":"reserve-protocol","name":"Reserve Protocol","category":"Indexes","chains":["Ethereum","Base","Binance","Arbitrum"],"tvl_usd":43278603,"mcap_usd":89351713,"change_7d":-6.3309},{"slug":"chutes","name":"Chutes","category":"Decentralized AI","chains":["Bittensor"],"tvl_usd":40658464,"mcap_usd":83774453,"change_7d":-10.3038},{"slug":"portal","name":"Portal","category":"Bridge","chains":["Ethereum","Algorand","Binance","Solana","Polygon","Near","Avalanche","Sui","Base","Arbitrum","Optimism","Aptos","Celo","Klaytn","Terra","Oasis","Aurora","Fantom","Karura","Acala","Moonbeam","Terra2","Injective","XPLA"],"tvl_usd":1285806408,"mcap_usd":66593224,"change_7d":-5.8427},{"slug":"usd-ai","name":"USD AI","category":"RWA","chains":["Arbitrum"],"tvl_usd":157258085,"mcap_usd":63408224,"change_7d":-0.5488},{"slug":"flying-tulip-lend","name":"Flying Tulip Lend","category":"Lending","chains":["Ethereum","Sonic","Binance"],"tvl_usd":10077743,"mcap_usd":51699732,"change_7d":-9.7513},{"slug":"babylon-protocol","name":"Babylon Protocol","category":"Restaking","chains":["Bitcoin"],"tvl_usd":2790066912,"mcap_usd":48746633,"change_7d":-9.9953},{"slug":"sushiswap","name":"SushiSwap","category":"Dexs","chains":["Ethereum","Polygon","Arbitrum","Base","Boba","xDai","Binance","Celo","Arbitrum Nova","Avalanche","Fantom","Fuse","Scroll","Optimism","Katana","Linea","Filecoin","CORE","RSK","Hemi","Bittorrent","Europa","Telos","Arc","ZetaChain","Sonic","Metis","Kava","HAQQ","Palm","Moonriver","OKExChain","Harmony","Heco","Boba_Bnb","Blast","Moonbeam","Polygon zkEVM","ThunderCore"],"tvl_usd":31730814,"mcap_usd":48362138,"change_7d":-10.5038},{"slug":"merlins-seal","name":"Merlins Seal","category":"Bridge","chains":["Bitcoin","Ethereum","Arbitrum","Zkfair"],"tvl_usd":350240199,"mcap_usd":43782431,"change_7d":-10.5131}]};
+
+</script>
+<script>
+// Token Radar's dashboard (radar-2). It reads window.RADAR (written beside dashboard/ by
+// main.ts) and renders the ranked board, a filterable table, a per-protocol detail view with
+// the model's own inputs and the protocol's farm plan, and the live-token set kept apart.
+// No network: every byte it shows is in data.js.
+//
+// The page recomputes a row's fitted market cap from the snapshot figures with the same
+// size curve main.ts runs, and checks the number board.json carries, so the page's code and
+// the board's data are visibly the same arithmetic. Peer odds and the odds factor arrive in
+// data.js and are shown, not recomputed: the logit behind them is in lib/model.ts.
+(function () {
+  'use strict';
+
+  var DATA = window.RADAR;
+  if (!DATA) return;
+  var app = document.getElementById('board');
+  var state = { q: '', category: 'all', tab: 'pre-token', sort: 'implied', dir: -1, selected: null };
+
+  // The size curve, exactly as lib/model.ts fits it on the 128 live protocols with a market cap.
+  var CURVE = { intercept: 3.244, logTvl: 0.5226, growth: -1.575, logAge: -0.1283, growthFloor: -30, growthCap: 50, unknownAge: 365 };
+  var CAT_FX = {
+    'Lending': -0.1855, 'Cross Chain Bridge': 0.1475, 'Liquidity Manager': -0.2308,
+    'Liquid Staking': -0.2792, 'Collateral Management': 0.243, 'Risk Curators': 0.141,
+    'Dexs': 0.0209, 'Chain': 0.1557, 'Yield': -0.2098, 'Canonical Bridge': 0.1777,
+    'Restaking': -0.0321, 'CEX': 0.2274, 'Yield Aggregator': -0.2395, 'Basis Trading': 0.3352,
+    'NFT Marketplace': 0.0733, 'RWA': 0.1078, 'Bridge': -0.0096, 'Decentralized AI': 0.1425,
+    'Onchain Capital Allocator': -0.1851, 'Indexes': -0.0421, 'Token Locker': 0.1598,
+    'CDP': -0.1829, 'Dual-Token Stablecoin': -0.1323, 'Derivatives': 0.1942, 'Options': 0.0646,
+    'Liquid Restaking': -0.1602, 'AI Agents': -0.0408, 'Staking Pool': -0.3981,
+    'Launchpad': 0.0101, 'Privacy': 0.1722, 'Prediction Market': 0.4122, 'Payments': -0.1381,
+    'DOR': -0.0719, 'Leveraged Farming': -0.0149
+  };
+
+  var usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+  function fmtUsd(n) {
+    if (n === null || n === undefined || !isFinite(n)) return 'n/a';
+    if (Math.abs(n) >= 1e9) return '$' + (n / 1e9).toFixed(2) + 'B';
+    if (Math.abs(n) >= 1e6) return '$' + (n / 1e6).toFixed(1) + 'M';
+    if (Math.abs(n) >= 1e3) return '$' + Math.round(n / 1e3) + 'K';
+    return usd.format(n);
+  }
+  function fmtPct(n) {
+    if (n === null || n === undefined || !isFinite(n)) return 'n/a';
+    return (n > 0 ? '+' : '') + n.toFixed(2) + '%';
+  }
+  function fmtAge(days) {
+    if (days === null || days === undefined) return 'unknown';
+    if (days >= 365) return (days / 365).toFixed(1) + 'y';
+    return Math.max(0, Math.round(days)) + 'd';
+  }
+
+  // Recompute a row's fitted market cap from the snapshot figures alone.
+  function fittedOf(row) {
+    var growth = Math.min(CURVE.growthCap, Math.max(CURVE.growthFloor, row.change_7d === null || row.change_7d === undefined ? 0 : row.change_7d));
+    var age = row.age_days === null || row.age_days === undefined ? CURVE.unknownAge : row.age_days;
+    var logMcap = CURVE.intercept
+      + CURVE.logTvl * Math.log10(Math.max(1, row.tvl_usd))
+      + CURVE.growth * (growth / 100)
+      + CURVE.logAge * Math.log10(age + 1)
+      + (CAT_FX[row.category || ''] || 0);
+    return Math.max(1, Math.round(Math.pow(10, logMcap)));
+  }
+
+  function el(tag, attrs) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        if (k === 'class') node.className = attrs[k];
+        else if (k === 'text') node.textContent = attrs[k];
+        else if (k === 'html') node.innerHTML = attrs[k];
+        else if (k.slice(0, 2) === 'on') node.addEventListener(k.slice(2), attrs[k]);
+        else if (attrs[k] !== null && attrs[k] !== undefined) node.setAttribute(k, attrs[k]);
+      });
+    }
+    for (var i = 2; i < arguments.length; i++) {
+      var child = arguments[i];
+      if (child === null || child === undefined) continue;
+      if (Array.isArray(child)) child.forEach(function (c) { if (c) node.appendChild(c); });
+      else if (typeof child === 'string') node.appendChild(document.createTextNode(child));
+      else node.appendChild(child);
+    }
+    return node;
+  }
+
+  // The farm plan is the same derivation main.ts writes to board.json. The page rebuilds it
+  // from the row's category, chains, TVL and age, so the detail view and the board agree.
+  function chainOf(p) { return p.chains && p.chains.length > 0 ? p.chains[0] : 'its main chain'; }
+  function capitalFor(p) {
+    if (p.tvl_usd >= 5e9) return 250;
+    if (p.tvl_usd >= 1e9) return 150;
+    if (p.tvl_usd >= 1e8) return 100;
+    return 50;
+  }
+  function holdDaysFor(age) {
+    if (age === null || age === undefined) return 30;
+    if (age < 180) return 60;
+    if (age < 365) return 45;
+    return 30;
+  }
+  function mainActionFor(p, capital, chain) {
+    var c = (p.category || '').toLowerCase();
+    var name = p.name;
+    if (c.indexOf('lend') >= 0 || c.indexOf('cdp') >= 0 || c.indexOf('collateral') >= 0) return 'Supply $' + capital + ' of USDC to ' + name + ' on ' + chain + ' and keep the position open.';
+    if (c.indexOf('dex') >= 0 || c.indexOf('yield') >= 0 || c.indexOf('leveraged farm') >= 0) return 'Provide $' + capital + ' of liquidity to ' + name + "'s main pool on " + chain + ' and keep the position open.';
+    if (c.indexOf('bridge') >= 0) return 'Bridge $' + capital + ' of USDC to ' + chain + ' through ' + name + ' and use the bridged funds in its app.';
+    if (c.indexOf('staking') >= 0 || c.indexOf('restak') >= 0) return "Stake $" + capital + " of the chain's staking asset through " + name + ' and keep the receipt.';
+    if (c.indexOf('perpetual') >= 0 || c.indexOf('derivative') >= 0) return 'Deposit $' + capital + ' of USDC as margin on ' + name + ' and open one small hedge.';
+    if (c.indexOf('prediction') >= 0) return 'Fund $' + capital + ' and place one market position on ' + name + '.';
+    if (c.indexOf('curator') >= 0 || c.indexOf('allocator') >= 0) return 'Deposit $' + capital + ' into a ' + name + ' vault on ' + chain + ' and keep the shares.';
+    if (c.indexOf('stable') >= 0) return 'Mint or deposit $' + capital + ' of the stable asset through ' + name + ' on ' + chain + '.';
+    if (c.indexOf('rwa') >= 0) return "Mint $" + capital + " of the protocol's yield asset on " + chain + ' and hold it.';
+    if (c.indexOf('insurance') >= 0) return 'Buy $' + capital + ' of cover from ' + name + ' on ' + chain + ' and keep the policy.';
+    if (c.indexOf('basis') >= 0) return 'Deposit $' + capital + ' of USDC into ' + name + "'s basis position on " + chain + ' and hold the delta-neutral leg.';
+    if (c.indexOf('chain') >= 0) return 'Bridge $' + capital + ' of USDC to ' + chain + " and use " + name + "'s own app once there.";
+    return 'Deposit $' + capital + ' of USDC into ' + name + ' on ' + chain + ' and keep the position open.';
+  }
+  function secondActionFor(p, capital, chain) {
+    var c = (p.category || '').toLowerCase();
+    var name = p.name;
+    var half = Math.max(25, Math.round(capital / 2));
+    if (c.indexOf('lend') >= 0 || c.indexOf('cdp') >= 0 || c.indexOf('collateral') >= 0) return 'Borrow $' + half + ' against the supply on ' + name + ' and repay it within the week, so the position shows both sides.';
+    if (c.indexOf('dex') >= 0 || c.indexOf('yield') >= 0 || c.indexOf('leveraged farm') >= 0) return 'Swap $' + half + ' through ' + name + "'s own router on " + chain + ' and add the proceeds to a second pool.';
+    if (c.indexOf('bridge') >= 0) return 'Use the bridged funds for one swap or deposit in ' + name + "'s app, so the bridge is a use and not a pass-through.";
+    if (c.indexOf('staking') >= 0 || c.indexOf('restak') >= 0) return 'Delegate or restake the receipt token once, so the stake is active rather than parked.';
+    if (c.indexOf('perpetual') >= 0 || c.indexOf('derivative') >= 0) return 'Close the hedge and open a fresh one at a smaller size, keeping the margin account active.';
+    if (c.indexOf('prediction') >= 0) return 'Settle the first position and place a second one on a different market.';
+    if (c.indexOf('curator') >= 0 || c.indexOf('allocator') >= 0) return 'Deposit $' + half + ' into a second ' + name + ' vault on ' + chain + ' so the activity spans two strategies.';
+    if (c.indexOf('stable') >= 0) return 'Use $' + half + ' of the minted asset in a pool on ' + chain + ' instead of leaving it idle.';
+    if (c.indexOf('rwa') >= 0) return 'Check the redemption window for the yield asset and note the next date it opens.';
+    if (c.indexOf('insurance') >= 0) return 'Read the cover terms for what triggers a payout and note the claim deadline.';
+    if (c.indexOf('basis') >= 0) return 'Check the funding rate on the basis leg once a week and note when it turns against the position.';
+    if (c.indexOf('chain') >= 0) return 'Make one transaction in ' + name + "'s own app on " + chain + ' after bridging.';
+    return 'Make a second qualifying action on ' + name + ', such as a swap or a vote, so the position shows repeated use.';
+  }
+  function stepText(step) {
+    var s = step.text + ' Cost: ' + step.cost + '. Time: ' + step.time + '.';
+    if (s.length > 600) s = s.slice(0, 596) + '...';
+    if (s.length < 20) s = s + " Hold the position and check the protocol's own page.";
+    return s;
+  }
+  function farmSteps(p) {
+    var chain = chainOf(p);
+    var capital = capitalFor(p);
+    var hold = holdDaysFor(p.age_days);
+    var gasSetup = capital >= 150 ? 8 : 4;
+    var gasTotal = gasSetup + 2 * Math.ceil(hold / 7);
+    return [
+      { text: 'Use a fresh wallet that holds only the funds you plan to farm, and keep its seed phrase offline.', cost: 'under $3 of gas for the first transaction', time: '5 minutes' },
+      { text: mainActionFor(p, capital, chain), cost: '$' + capital + ' of capital and about $' + gasSetup + ' of gas', time: '15 minutes to set up' },
+      { text: secondActionFor(p, capital, chain), cost: 'about $' + gasSetup + ' of gas', time: '15 minutes' },
+      { text: 'Make one qualifying action each week, such as a deposit, a borrow, a swap or a vote.', cost: 'about $2 of gas a week', time: '10 minutes a week' },
+      { text: 'Hold the position for at least ' + hold + ' days so the activity is counted in more than one snapshot.', cost: 'the $' + capital + ' stays in the position', time: hold + ' days' },
+      { text: "Before you withdraw, open the protocol's own points or rewards page and claim only from the link it publishes; never pay to claim, and write the wallet, the dates and every transaction in a farm log.", cost: 'no fee to check', time: '15 minutes' },
+      { text: 'The board values a launch here at about $' + p.implied_value_usd.toLocaleString('en-US') + '; this farm costs about $' + gasTotal + ' of gas plus the $' + capital + ' locked for ' + hold + ' days, so only farm money you can leave untouched, and only if the position earns its own yield or fees when no token ever comes.', cost: 'about $' + gasTotal + ' of gas in all', time: hold + ' days of holding' }
+    ].map(stepText);
+  }
+
+  function readHash() {
+    var hash = window.location.hash.replace(/^#/, '');
+    if (!hash) return;
+    var params = new URLSearchParams(hash);
+    if (params.get('q')) state.q = params.get('q');
+    if (params.get('p')) state.selected = params.get('p');
+    if (params.get('category')) state.category = params.get('category');
+  }
+  function writeHash() {
+    var params = new URLSearchParams();
+    if (state.q) params.set('q', state.q);
+    if (state.category !== 'all') params.set('category', state.category);
+    if (state.selected) params.set('p', state.selected);
+    var next = params.toString();
+    if (next) window.history.replaceState(null, '', '#' + next);
+    else window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+
+  function rows() {
+    var q = state.q.trim().toLowerCase();
+    return DATA.rows.filter(function (r) {
+      if (state.category !== 'all' && r.category !== state.category) return false;
+      if (!q) return true;
+      var hay = [r.name, r.slug, r.category, (r.chains || []).join(' ')].join(' ').toLowerCase();
+      return hay.indexOf(q) >= 0;
+    });
+  }
+  function sortedRows(list) {
+    var key = state.sort;
+    return list.slice().sort(function (a, b) {
+      var av, bv;
+      if (key === 'name') { av = a.name.toLowerCase(); bv = b.name.toLowerCase(); }
+      else if (key === 'tvl') { av = a.tvl_usd; bv = b.tvl_usd; }
+      else if (key === 'growth') { av = a.change_7d === null ? -Infinity : a.change_7d; bv = b.change_7d === null ? -Infinity : b.change_7d; }
+      else if (key === 'age') { av = a.age_days === null ? Infinity : a.age_days; bv = b.age_days === null ? Infinity : b.age_days; }
+      else if (key === 'odds') { av = a.peer_odds; bv = b.peer_odds; }
+      else { av = a.implied_value_usd; bv = b.implied_value_usd; }
+      if (av < bv) return -state.dir;
+      if (av > bv) return state.dir;
+      return a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0;
+    });
+  }
+
+  function header() {
+    return el('header', { class: 'top' },
+      el('div', { class: 'brand' }, el('span', { class: 'mark' }), el('span', { text: 'Token Radar' })),
+      el('div', { class: 'top-meta' },
+        el('span', { text: 'Snapshot ' + DATA.as_of }),
+        el('span', { text: 'DefiLlama protocol index' }),
+        el('span', { text: DATA.model_version + ' model' })
+      )
+    );
+  }
+
+  function lede() {
+    return el('section', { class: 'lede' },
+      el('div', null,
+        el('h1', { text: DATA.watchlist_size + ' watchlist protocols, ranked by implied value' }),
+        el('p', { text: 'The watchlist is the floor: every protocol with at least $' + Math.round(DATA.floor_usd / 1e6) + 'M of TVL and no token on record. The early radar adds ' + DATA.early_size + ' more pre-token protocols, above and below that floor. Implied value is a fitted expectation, not a price.' })
+      ),
+      el('div', { class: 'facts' },
+        el('div', { class: 'fact' }, el('span', { text: 'Watchlist covered' }), el('b', { text: DATA.watchlist_size + ' / ' + DATA.watchlist_size })),
+        el('div', { class: 'fact' }, el('span', { text: 'Pre-token rows scored' }), el('b', { text: String(DATA.board_size) })),
+        el('div', { class: 'fact' }, el('span', { text: 'Early rows beyond the watchlist' }), el('b', { text: String(DATA.early_size) })),
+        el('div', { class: 'fact' }, el('span', { text: 'Live-token protocols set aside' }), el('b', { text: String(DATA.live_size) }))
+      )
+    );
+  }
+
+  function controls() {
+    var categories = Array.from(new Set(DATA.rows.map(function (r) { return r.category || 'Other'; }))).sort();
+    var search = el('input', { type: 'search', id: 'q', placeholder: 'Search name, category or chain', value: state.q, 'aria-label': 'Search the board' });
+    search.addEventListener('input', function () { state.q = search.value; writeHash(); render(); });
+    var select = el('select', { id: 'category', 'aria-label': 'Filter by category' },
+      el('option', { value: 'all', text: 'All categories' }),
+      categories.map(function (c) { return el('option', { value: c, text: c, selected: c === state.category ? 'selected' : null }); })
+    );
+    select.addEventListener('change', function () { state.category = select.value; writeHash(); render(); });
+    var pre = el('button', { type: 'button', 'aria-pressed': state.tab === 'pre-token' ? 'true' : 'false', text: 'Pre-token', onclick: function () { state.tab = 'pre-token'; render(); } });
+    var live = el('button', { type: 'button', 'aria-pressed': state.tab === 'live' ? 'true' : 'false', text: 'Live token', onclick: function () { state.tab = 'live'; render(); } });
+    return el('div', { class: 'controls' },
+      el('div', { class: 'field' }, el('label', { for: 'q', text: 'Search' }), search),
+      el('div', { class: 'field' }, el('label', { for: 'category', text: 'Category' }), select),
+      el('div', { class: 'field' }, el('span', { class: 'sub', text: 'Token status' }), el('div', { class: 'tabs' }, pre, live)),
+      el('span', { class: 'count', text: state.tab === 'pre-token' ? rows().length + ' rows shown' : DATA.live.length + ' live-token protocols' })
+    );
+  }
+
+  function sortHeader(key, label) {
+    return el('th', { scope: 'col' },
+      el('button', { type: 'button', onclick: function () { if (state.sort === key) state.dir = -state.dir; else { state.sort = key; state.dir = -1; } render(); } },
+        label,
+        state.sort === key ? el('span', { 'aria-hidden': 'true', text: state.dir < 0 ? ' v' : ' ^' }) : null
+      )
+    );
+  }
+
+  function boardTable() {
+    var list = sortedRows(rows());
+    if (list.length === 0) {
+      return el('div', { class: 'panel' }, el('div', { class: 'empty' },
+        el('h2', { text: 'No protocol matches that filter' }),
+        el('p', { text: 'Clear the search or pick another category to see the board again.' }),
+        el('button', { class: 'button primary', type: 'button', text: 'Clear filters', onclick: function () { state.q = ''; state.category = 'all'; writeHash(); render(); } })
+      ));
+    }
+    var max = 0;
+    list.forEach(function (r) { if (r.implied_value_usd > max) max = r.implied_value_usd; });
+    if (!max) max = 1;
+    var tbody = el('tbody');
+    list.forEach(function (r) {
+      var growth = r.change_7d === null ? 'n/a' : fmtPct(r.change_7d);
+      var growthClass = r.change_7d === null ? '' : r.change_7d >= 0 ? 'pos' : 'neg';
+      var tr = el('tr', {
+        'data-selected': state.selected === r.slug ? 'true' : 'false',
+        tabindex: '0',
+        onclick: function () { openDetail(r.slug); },
+        onkeydown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(r.slug); } }
+      },
+        el('td', { class: 'num', text: String(r.rank) }),
+        el('td', null, el('div', { class: 'name' },
+          el('b', { text: r.name }),
+          el('span', { class: 'sub', text: (r.category || 'Other') + ' on ' + (r.chains && r.chains.length ? r.chains.slice(0, 2).join(', ') : 'an unnamed chain') })
+        )),
+        el('td', { class: 'num', text: fmtUsd(r.tvl_usd) }),
+        el('td', { class: 'num ' + growthClass, text: growth }),
+        el('td', { class: 'num', text: fmtAge(r.age_days) }),
+        el('td', { class: 'num', text: (r.peer_odds * 100).toFixed(0) + '%' }),
+        el('td', null, el('div', { class: 'implied' },
+          el('div', { class: 'bar', 'aria-hidden': 'true' }, el('i', { style: 'width:' + Math.max(3, Math.round((r.implied_value_usd / max) * 100)) + '%' })),
+          el('span', { class: 'num', text: fmtUsd(r.implied_value_usd) })
+        )),
+        el('td', null, el('span', { class: 'status', text: 'no token' }))
+      );
+      tbody.appendChild(tr);
+    });
+    return el('div', { class: 'panel' },
+      el('div', { class: 'table-wrap' },
+        el('table', null,
+          el('caption', { text: 'Pre-token protocols, strongest implied value first. Select a row for its model and farm plan.' }),
+          el('thead', null, el('tr', null,
+            sortHeader('implied', 'Rank'),
+            sortHeader('name', 'Protocol'),
+            sortHeader('tvl', 'TVL'),
+            sortHeader('growth', '7d'),
+            sortHeader('age', 'Age'),
+            sortHeader('odds', 'Peer odds'),
+            sortHeader('implied', 'Implied value'),
+            el('th', { scope: 'col', text: 'Token' })
+          )),
+          tbody
+        )
+      )
+    );
+  }
+
+  function liveTable() {
+    var tbody = el('tbody');
+    DATA.live.forEach(function (r) {
+      tbody.appendChild(el('tr', null,
+        el('td', { class: 'num', text: 'live' }),
+        el('td', null, el('div', { class: 'name' }, el('b', { text: r.name }), el('span', { class: 'sub', text: (r.category || 'Other') + ' on ' + (r.chains && r.chains.length ? r.chains.slice(0, 2).join(', ') : 'an unnamed chain') }))),
+        el('td', { class: 'num', text: fmtUsd(r.tvl_usd) }),
+        el('td', { class: 'num ' + (r.change_7d !== null && r.change_7d >= 0 ? 'pos' : 'neg'), text: fmtPct(r.change_7d) }),
+        el('td', { class: 'num', text: fmtUsd(r.mcap_usd) }),
+        el('td', null, el('span', { class: 'status live', text: 'already trades' }))
+      ));
+    });
+    return el('div', { class: 'panel' },
+      el('div', { class: 'table-wrap' },
+        el('table', null,
+          el('caption', { text: 'Token live: these protocols already trade, so their market cap is a fact, not a model. They are set aside from the pre-token ranking.' }),
+          el('thead', null, el('tr', null, el('th', { scope: 'col', text: 'Status' }), el('th', { scope: 'col', text: 'Protocol' }), el('th', { scope: 'col', text: 'TVL' }), el('th', { scope: 'col', text: '7d' }), el('th', { scope: 'col', text: 'Market cap' }), el('th', { scope: 'col', text: 'Token' }))),
+          tbody
+        )
+      )
+    );
+  }
+
+  function modelPanel() {
+    var m = DATA.model;
+    var f = DATA.size_fit;
+    return el('section', { class: 'panel model' },
+      el('h2', { text: 'How implied value is computed' }),
+      el('p', { class: 'sub', text: 'Two fitted pieces, both from the snapshot alone. No protocol name is special-cased, and no row is hand-picked.' }),
+      el('div', { class: 'formula' },
+        'fitted mcap = 10 ^ ( ' + m.intercept + ' + ' + m.log_tvl + ' x log10(TVL)'
+        + ' - ' + Math.abs(m.growth) + ' x clamp(change_7d, ' + m.growth_floor + ', ' + m.growth_cap + ') / 100'
+        + ' - ' + Math.abs(m.log_age) + ' x log10(age_days + 1)'
+        + ' + category effect )\n'
+        + 'implied value = fitted mcap x (0.75 + 0.5 x peer odds)'
+      ),
+      el('div', { class: 'model-grid' },
+        el('div', { class: 'fact' }, el('span', { text: 'Size curve, in-sample R-squared' }), el('b', { text: f.r2.toFixed(2) })),
+        el('div', { class: 'fact' }, el('span', { text: 'Size curve, 5-fold CV R-squared' }), el('b', { text: f.cv_r2.toFixed(2) })),
+        el('div', { class: 'fact' }, el('span', { text: 'Peer odds, 5-fold CV AUC' }), el('b', { text: DATA.odds_auc_cv.toFixed(2) })),
+        el('div', { class: 'fact' }, el('span', { text: 'Live protocols the curve trained on' }), el('b', { text: String(f.train_n) }))
+      ),
+      el('ul', null,
+        el('li', null, el('b', { text: 'The curve is a centre, not a prediction. ' }), 'Market caps sit six orders of magnitude around TVL, so the fit explains only a fifth of the variance (R-squared 0.21). A time split, trained before 2024-06 and tested after, scores near zero: the relationship moves. The board ranks by the fitted centre anyway, because a centre beats a raw TVL table, and it says so.'),
+        el('li', null, el('b', { text: 'Growth enters with a negative sign because the fit says so. ' }), 'Among live protocols, a week of fast TVL growth is mostly mercenary liquidity, not token value; the fitted coefficient is -1.58 per unit of growth. The effect is clamped to -30%..+50% so one hot week cannot decide a rank.'),
+        el('li', null, el('b', { text: 'Peer odds ask what past issuers looked like. ' }), 'A ridge-penalised logit over all 758 protocols, from log TVL, log age, chain count and category, separates tokened from pre-token protocols with CV AUC 0.73. It moves a fitted value by at most 25% either way.'),
+        el('li', null, el('b', { text: 'Age is the time since first listing. ' }), 'It is the best record of how long a protocol has run with no token; an unlisted age uses 365 days. Its fitted effect is small.'),
+        el('li', null, el('b', { text: 'Separation is deliberate. ' }), 'Protocols whose token already trades are set aside with their market caps shown, never mixed into the ranking. Wrapped, staked and bridged products and exchanges are not launch candidates and are not ranked.')
+      )
+    );
+  }
+
+  var dialog = el('dialog', { class: 'detail', id: 'detail', 'aria-labelledby': 'detail-title' });
+  dialog.addEventListener('close', function () { state.selected = null; writeHash(); });
+
+  function openDetail(slug) {
+    var row = DATA.rows.filter(function (r) { return r.slug === slug; })[0];
+    if (!row) return;
+    state.selected = slug;
+    writeHash();
+    dialog.textContent = '';
+    var steps = farmSteps(row);
+    var recomputed = fittedOf(row);
+    var match = recomputed === row.fitted_mcap_usd;
+    dialog.appendChild(el('div', { class: 'detail-head' },
+      el('div', null,
+        el('span', { class: 'rank-tag', text: 'Rank ' + row.rank + ' of ' + DATA.board_size }),
+        el('h2', { id: 'detail-title', text: row.name }),
+        el('p', { class: 'sub', text: (row.category || 'Other') + ' on ' + (row.chains && row.chains.length ? row.chains.join(', ') : 'an unnamed chain') })
+      ),
+      el('button', { class: 'close', type: 'button', 'aria-label': 'Close details', text: 'Close', onclick: function () { dialog.close(); } })
+    ));
+    dialog.appendChild(el('section', { class: 'detail-section' },
+      el('h3', { text: 'Implied value' }),
+      el('div', { class: 'equation' },
+        el('div', null, el('span', { text: 'TVL' }), el('b', { class: 'num', text: fmtUsd(row.tvl_usd) })),
+        el('div', null, el('span', { text: 'Seven-day growth' }), el('b', { class: 'num', text: fmtPct(row.change_7d) })),
+        el('div', null, el('span', { text: 'Age with no token' }), el('b', { class: 'num', text: fmtAge(row.age_days) })),
+        el('div', null, el('span', { text: 'Category effect' }), el('b', { class: 'num', text: (row.category_effect >= 0 ? '+' : '') + row.category_effect.toFixed(2) + ' dex' })),
+        el('div', null, el('span', { text: 'Fitted market cap' }), el('b', { class: 'num', text: fmtUsd(row.fitted_mcap_usd) })),
+        el('div', null, el('span', { text: 'Peer odds' }), el('b', { class: 'num', text: (row.peer_odds * 100).toFixed(1) + '%' })),
+        el('div', null, el('span', { text: 'Odds factor' }), el('b', { class: 'num', text: 'x' + row.odds_factor.toFixed(2) })),
+        el('div', { class: 'wide' }, el('span', { text: 'Implied value' }), el('b', { class: 'num', text: fmtUsd(row.implied_value_usd) }))
+      ),
+      el('p', { class: match ? 'check' : 'check warn', text: match
+        ? 'This page recomputes the fitted market cap as ' + fmtUsd(recomputed) + ', the same number board.json carries.'
+        : 'This page recomputes the fitted market cap as ' + fmtUsd(recomputed) + ', which differs from the board: the data would be stale.' }),
+      el('p', { class: 'sub', text: 'Model ' + DATA.model_version + ': the same two functions score every protocol. This is an estimate, not a price. It says what a token may be worth if the protocol launched one today, not whether or when it will.' })
+    ));
+    dialog.appendChild(el('section', { class: 'detail-section' },
+      el('h3', { text: 'Farm plan' }),
+      el('ol', { class: 'steps' }, steps.map(function (s) {
+        var at = s.indexOf(' Cost: ');
+        var action = at >= 0 ? s.slice(0, at) : s;
+        var tail = at >= 0 ? s.slice(at + 1) : '';
+        return el('li', null, el('b', { text: action }), el('span', { class: 'cost', text: tail }));
+      }))
+    ));
+    if (typeof dialog.showModal === 'function') {
+      if (!dialog.open) dialog.showModal();
+    } else {
+      dialog.setAttribute('open', '');
+    }
+  }
+
+  function foot() {
+    return el('div', { class: 'foot' },
+      el('p', { text: 'Source: DefiLlama protocol index, snapshot ' + DATA.as_of + '. A protocol "records no token" when its DefiLlama record carries none; that is the record, not proof it has none. Implied values are this entry\u2019s own claims, never make.fun\u2019s.' }),
+      el('p', { text: 'The watchlist is the floor, never the ceiling: the board ranks every rankable pre-token protocol, above and below the $' + Math.round(DATA.floor_usd / 1e6) + 'M floor.' })
+    );
+  }
+
+  function render() {
+    app.textContent = '';
+    var shell = el('div', { class: 'shell' });
+    shell.appendChild(header());
+    shell.appendChild(lede());
+    shell.appendChild(controls());
+    shell.appendChild(state.tab === 'pre-token' ? boardTable() : liveTable());
+    if (state.tab === 'pre-token') shell.appendChild(modelPanel());
+    shell.appendChild(foot());
+    app.appendChild(shell);
+    app.setAttribute('aria-busy', 'false');
+    if (!dialog.isConnected) app.appendChild(dialog);
+    if (state.selected) openDetail(state.selected);
+  }
+
+  readHash();
+  render();
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && dialog.open) dialog.close();
+  });
+})();
+
+</script>
+</body>
+</html>
